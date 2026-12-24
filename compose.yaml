@@ -25,26 +25,32 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    # Override REDIS_PORT in .env if another project already uses 6379.
+    ports: ["${REDIS_PORT:-6379}:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+  # S3-compatible object storage. MinIO's own image was withdrawn from Docker
+  # Hub, so this runs RustFS; the service name is kept because it is only a host
+  # name to the rest of the stack. Override the ports in .env if they are taken.
   minio:
-    image: minio/minio:latest               # TODO(P9): pin release tag via Renovate
-    command: server /data --console-address ":9001"
+    image: rustfs/rustfs:1.0.7
     environment:
-      MINIO_ROOT_USER: crucible
-      MINIO_ROOT_PASSWORD: crucible-local-only
-    ports: ["9000:9000", "9001:9001"]
-    volumes: [miniodata:/data]
+      RUSTFS_ACCESS_KEY: crucible
+      RUSTFS_SECRET_KEY: crucible-local-only
+      # The browser uploads straight to storage, so the web app must be allowed.
+      RUSTFS_CORS_ALLOWED_ORIGINS: http://localhost:3100
+    ports: ["${S3_PORT:-9000}:9000", "${S3_CONSOLE_PORT:-9001}:9001"]
+    volumes: [objectdata:/data]
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      # Any HTTP reply (even 403) means the server is accepting requests.
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:9000/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.111.0
@@ -65,7 +71,7 @@ services:
       DATABASE_URL: postgresql+psycopg://crucible:crucible@postgres:5432/crucible
       REDIS_URL: redis://redis:6379/0
       S3_ENDPOINT_URL: http://minio:9000 # server-to-server
-      S3_PUBLIC_ENDPOINT_URL: http://localhost:9000 # what presigned URLs must use
+      S3_PUBLIC_ENDPOINT_URL: http://localhost:${S3_PORT:-9000} # what presigned URLs must use
       S3_ACCESS_KEY: crucible
       S3_SECRET_KEY: crucible-local-only
       GIT_SHA: ${GIT_SHA:-unknown}
@@ -131,4 +137,4 @@ services:
 
 volumes:
   pgdata:
-  miniodata:
+  objectdata:
