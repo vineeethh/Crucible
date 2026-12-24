@@ -123,6 +123,10 @@ _IDENTIFIER_ROLE_HINTS = ("identifier", "id ", " id", "primary key", "row id")
 _MONETARY_ROLE_HINTS = ("monetary", "amount", "revenue", "price", "cost", "sales", "quantity")
 
 
+# Below this many rows, "every value is unique" says nothing about a column.
+_MIN_ROWS_FOR_UNIQUENESS = 20
+
+
 def _last_token(name: str) -> str:
     tokens = [t for t in _TOKEN_SPLIT.split(name) if t]
     return tokens[-1].lower() if tokens else ""
@@ -156,7 +160,15 @@ def check_column_semantics(
     value_looks_like_id = False
     if row_count and row_count > 0:
         match = next((c for c in profile if c.name == col), None)
-        if match is not None and match.distinct_count is not None:
+        # Nearly-all-unique values suggest a key, but only for non-float columns:
+        # prices and amounts are naturally unique, and IDs are never fractional.
+        # A handful of rows is too few to infer anything from uniqueness.
+        if (
+            match is not None
+            and match.distinct_count is not None
+            and row_count >= _MIN_ROWS_FOR_UNIQUENESS
+            and not match.dtype.lower().startswith("float")
+        ):
             value_looks_like_id = match.distinct_count >= row_count * 0.98
 
     if not (name_looks_like_id or value_looks_like_id):
