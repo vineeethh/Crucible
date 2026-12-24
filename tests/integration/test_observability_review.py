@@ -110,7 +110,11 @@ def test_non_claimant_cannot_submit(
 
 
 def test_claim_submit_records_scores_and_resolves_run(
-    client: TestClient, alice: Tenant, worker_ctx: dict[str, Any], engine: sa.Engine
+    client: TestClient,
+    alice: Tenant,
+    worker_ctx: dict[str, Any],
+    engine: sa.Engine,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     run_id = run_awaiting_review(client, alice, worker_ctx)
     assert client.post(f"/v1/reviews/{run_id}/claim", headers=alice.auth).status_code == 200
@@ -119,8 +123,16 @@ def test_claim_submit_records_scores_and_resolves_run(
         "decision": "approve",
         "grades": {"groundedness": 2, "provenance": 2, "usefulness": 1, "uncertainty": 2},
     }
+    enqueued: list[tuple[object, ...]] = []
+
+    async def capture(self: object, job: str, *args: object) -> None:
+        enqueued.append((job, *args))
+
+    monkeypatch.setattr("crucible_api.queue.ArqJobQueue.enqueue", capture)
     submitted = client.post(f"/v1/reviews/{run_id}/submit", headers=alice.auth, json=body)
     assert submitted.status_code == 200, submitted.text
+    # The worker matches on the decision string; a bool here silently abstained.
+    assert enqueued == [("resolve_run_review", run_id, "approve")]
     assert submitted.json()["decision"] == "approve"
 
     # The rubric grades are persisted as typed human scores (never a gate).
@@ -147,7 +159,7 @@ def test_claim_submit_records_scores_and_resolves_run(
         lambda req: exec_result(value="north", columns_used=["region"], ambiguous=True),
     )
 
-    assert asyncio.run(resolve_run_review(ctx, run_id, True)) == {"result": "answered"}
+    assert asyncio.run(resolve_run_review(ctx, run_id, "approve")) == {"result": "answered"}
     assert client.get(f"/v1/runs/{run_id}", headers=alice.auth).json()["status"] == "answered"
 
 

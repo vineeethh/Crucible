@@ -150,9 +150,7 @@ class SubmitReview:
             )
 
         # Resume the agent graph asynchronously (Phase 4 review resolution).
-        await self._queue.enqueue(
-            "resolve_run_review", str(run_id), decision is ReviewDecision.APPROVE
-        )
+        await self._queue.enqueue("resolve_run_review", str(run_id), decision.value)
         await self._audit.record(
             AuditEntry(
                 organization_id=principal.organization_id,
