@@ -104,18 +104,20 @@ def test_upload_profile_run_lifecycle(
     assert created.headers["Location"] == f"/v1/runs/{run['id']}"
 
     # The worker runs the agent. The default worker_ctx executor returns no
-    # value, so the run abstains rather than fabricating an answer (a real answer
-    # requires the Docker/microVM executor; see the sandbox and agent suites).
+    # value, so once automatic revision gives up the run waits for a human rather
+    # than fabricating an answer (a real answer requires the Docker/microVM
+    # executor; see the sandbox and agent suites).
     outcome = asyncio.run(execute_run(worker_ctx, run["id"]))
-    assert outcome["result"] == "abstained"
+    assert outcome["result"] == "interrupted"
 
     final = client.get(f"/v1/runs/{run['id']}", headers=alice.auth).json()
-    assert final["status"] == "abstained"
+    assert final["status"] == "waiting_review"
     assert final["answer"] is None
 
     events = client.get(f"/v1/runs/{run['id']}/events", headers=alice.auth).json()
     types = [e["event_type"] for e in events]
-    assert types[0] == "created" and types[1] == "claimed" and types[-1] == "terminal"
+    assert types[0] == "created" and types[1] == "claimed"
+    assert "terminal" not in types
 
 
 def test_identical_content_reuses_the_same_version(

@@ -241,7 +241,8 @@ class AgentAttempt(Base):
     __table_args__ = (
         UniqueConstraint("run_id", "attempt_no", name="uq_agent_attempts_run_id"),
         CheckConstraint(
-            "kind IN ('plan', 'code', 'execute', 'repair', 'verify', 'route', 'cache')",
+            "kind IN ('plan', 'code', 'execute', 'repair', 'verify', 'route', 'cache', "
+            "'challenge', 'revise_plan', 'revise_code')",
             name="kind_valid",
         ),
         Index("ix_agent_attempts_run_id_created_at", "run_id", "created_at"),
