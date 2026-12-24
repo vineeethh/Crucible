@@ -26,6 +26,37 @@ uv run python scripts/bootstrap_org.py --slug demo --name "Demo Org"
 #    if you want the dashboard to show data.
 ```
 
+## Run the whole app (upload, ask, answer)
+
+Start only the three services in Docker, and run the API, worker and web app on
+the host. Do not start the Compose `worker`: it never executes code, and it would
+take jobs from the host worker.
+
+```bash
+cp .env.example .env                              # skip if you already have one
+docker compose up -d --wait postgres redis minio
+uv run alembic -c packages/db/alembic.ini upgrade head
+make sandbox-image
+uv run python scripts/bootstrap_org.py --slug demo --name "Demo Org"   # prints the API key once
+printf 'CRUCIBLE_API_URL=http://localhost:8100\nCRUCIBLE_API_KEY=<key>\n' > apps/web/.env.local
+```
+
+Then use one terminal for each:
+
+```bash
+uv run uvicorn --factory crucible_api.main:create_app --port 8100
+uv run arq crucible_worker.main.WorkerSettings    # should log executor=docker
+npx pnpm@10 install && npx pnpm@10 --filter web dev    # http://localhost:3100
+```
+
+If port 6379, 9000 or 9001 is taken, change the ports and the matching URLs in
+`.env`. The tests read these from the shell, so load the file first:
+
+```bash
+set -a; source .env; set +a
+uv run pytest
+```
+
 ## The one command (Phase 1 Definition of Done)
 
 ```bash
@@ -49,7 +80,7 @@ unit tests → migration offline-SQL check → seed-suite reference calculators.
 | Integration tests | `docker compose up -d` then `uv run pytest -m integration` |
 | New migration | `uv run alembic -c packages/db/alembic.ini revision -m "..."` |
 | Full containerized stack | `docker compose up -d --build` (add `--profile full` for web) |
-| MinIO console | http://localhost:9001 (crucible / crucible-local-only) |
+| Storage console (RustFS) | http://localhost:9001 (crucible / crucible-local-only) |
 | Build the sandbox runner | `make sandbox-image` |
 | Run sandbox canaries | `make sandbox` (needs Docker + the runner image) |
 
