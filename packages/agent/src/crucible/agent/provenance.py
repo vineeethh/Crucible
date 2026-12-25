@@ -11,6 +11,12 @@ from __future__ import annotations
 from crucible.agent.schemas import AnalysisPlan, Answer, AnswerKind, Operation, Provenance
 
 MAX_TEXT = 2000
+# A filter column name or value is untrusted and unbounded; show at most this much.
+MAX_FILTER_PART = 60
+
+
+def _shorten(part: str) -> str:
+    return part if len(part) <= MAX_FILTER_PART else part[:MAX_FILTER_PART] + "..."
 
 
 def build_answer(
@@ -25,6 +31,16 @@ def build_answer(
     table_ref: str | None = None
     row_count: int | None = None
 
+    # A column that is only filtered on was not grouped or ranked by.
+    by_columns = columns
+    condition = plan.filter
+    if condition is not None:
+        own = (plan.group_column, plan.target_column)
+        by_columns = (
+            ", ".join(c for c in provenance.columns_used if c != condition.column or c in own)
+            or columns
+        )
+
     if plan.answer_kind is AnswerKind.TABLE:
         # Template-only, same as every other branch: composed from row/column
         # COUNTS the sandbox reported, never from the table's actual rows —
@@ -34,21 +50,37 @@ def build_answer(
         raw_count = result.get("row_count")
         row_count = raw_count if isinstance(raw_count, int) else None
         table_columns = result.get("columns")
-        col_list = ", ".join(str(c) for c in table_columns) if isinstance(table_columns, list) else columns
+        col_list = (
+            ", ".join(str(c) for c in table_columns) if isinstance(table_columns, list) else columns
+        )
         if plan.operation is Operation.RANK_TOP_N:
-            text = f"Top {plan.top_n} by {columns}, {row_count} rows across columns: {col_list}."
+            text = f"Top {plan.top_n} by {by_columns}, {row_count} rows across columns: {col_list}."
         else:
-            text = f"Grouped by {columns}, producing {row_count} rows across columns: {col_list}."
+            text = (
+                f"Grouped by {by_columns}, producing {row_count} rows across columns: {col_list}."
+            )
     elif plan.operation is Operation.DEDUPE:
         text = f"There are {value} exact-duplicate rows in the dataset."
     elif plan.answer_kind in (AnswerKind.NUMERIC_SCALAR, AnswerKind.INTEGER_SCALAR):
         text = f"The {op} over {columns} is {value}."
     elif plan.answer_kind is AnswerKind.CATEGORICAL_SCALAR:
         metric = result.get("metric")
-        text = f"By {op}, the answer is {value} ({provenance.columns_used[0] if provenance.columns_used else 'group'}"
+        label = provenance.columns_used[0] if provenance.columns_used else "group"
+        if condition is not None and plan.group_column:
+            label = plan.group_column
+        text = f"By {op}, the answer is {value} ({label}"
         text += f" with metric {metric})." if metric is not None else ")."
     else:
         text = f"Result: {value}."
+
+    if condition is not None:
+        # repr() keeps quotes and control characters in the value unambiguous.
+        suffix = (
+            f" (filtered to {_shorten(condition.column)} {condition.op} "
+            f"{_shorten(condition.value)!r})."
+        )
+        # Truncate the sentence, not the condition, if the whole text is too long.
+        text = text.removesuffix(".")[: MAX_TEXT - len(suffix)] + suffix
 
     limitations = (
         "Computed by executing generated code against this dataset version; "

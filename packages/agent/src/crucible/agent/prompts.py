@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from crucible.agent.state import ColumnView
 
-PLANNER_PROMPT_VERSION = "planner@2"
-CODER_PROMPT_VERSION = "coder@2"
+PLANNER_PROMPT_VERSION = "planner@3"
+CODER_PROMPT_VERSION = "coder@3"
 
 _SUPPORTED_OPS = (
     "sum, mean, count, count_distinct, missing_count, max_by_group, min_by_group, "
@@ -44,6 +44,15 @@ PLANNER_SYSTEM = (
     "whole dataset (no target_column/group_column). Use it for 'how many "
     "duplicate rows' / 'are there duplicates' questions. It counts and reports "
     "duplicates; it does not modify or re-emit the dataset.\n\n"
+    "Every operation can be restricted to some rows with 'filter': an object "
+    '{"column": <column name>, "op": one of == | != | > | >= | < | <=, '
+    '"value": <string>}, or null when the question has no condition. The rows '
+    "are filtered before the operation runs. 'value' is always a string, even "
+    "for a number, spelled and capitalised as in the question; compare a "
+    "numeric column only with a number. Exactly ONE condition is supported. "
+    "Choose 'abstain' if the question has more than one condition (for example "
+    "joined by 'and' or 'or', or a range), or a condition that 'filter' cannot "
+    "express. Never drop or simplify a condition.\n\n"
     "Respond with a single JSON object, no markdown fences, no other text, using "
     "exactly these fields:\n"
     '  "operation": one of sum | mean | count | count_distinct | missing_count | '
@@ -60,7 +69,10 @@ PLANNER_SYSTEM = (
     "how target_column is reduced per group\n"
     '  "top_n": an integer 1-50 — ONLY for rank_top_n, how many top rows to '
     "return; null otherwise\n"
-    '  "referenced_columns": a list of every column name used above\n'
+    '  "filter": {"column", "op", "value"} for the one condition on the rows, '
+    "or null\n"
+    '  "referenced_columns": a list of every column name used above, '
+    "including the filter column\n"
     '  "column_role": REQUIRED whenever target_column is set. State the '
     "business meaning of that column in a few words before using it — e.g. "
     "'monetary amount', 'row identifier', 'category label', 'date'. Naming a "
@@ -88,7 +100,13 @@ PLANNER_SYSTEM = (
     "Example (dedupe): "
     '{"operation": "dedupe", "answer_kind": "integer_scalar", "target_column": '
     'null, "group_column": null, "referenced_columns": [], "column_role": "", '
-    '"rationale": "count exact duplicate rows", "confidence": 1.0}'
+    '"rationale": "count exact duplicate rows", "confidence": 1.0}\n\n'
+    "Example (filter): "
+    '{"operation": "sum", "answer_kind": "numeric_scalar", "target_column": '
+    '"amount", "group_column": null, "filter": {"column": "units", "op": ">", '
+    '"value": "10"}, "referenced_columns": ["amount", "units"], "column_role": '
+    '"monetary amount", "rationale": "sum of amount where units exceed 10", '
+    '"confidence": 1.0}'
 )
 
 CODER_SYSTEM = (
@@ -97,6 +115,22 @@ CODER_SYSTEM = (
     "JSON object to the path in CRUCIBLE_RESULT_PATH. Use no network, no "
     "subprocess, and no filesystem access beyond CRUCIBLE_DATASET_PATH and the "
     "directory holding CRUCIBLE_RESULT_PATH.\n\n"
+    "Row filter — when the plan's step has a non-null 'filter' (column, op, "
+    "value):\n"
+    "1. Filter the rows straight after reading the dataset, before the "
+    "operation, for EVERY operation.\n"
+    "2. Compare by the column's dtype, checked when the program runs. For a "
+    "numeric column, convert the value with float() and compare numerically; "
+    "for any other column, compare as text. A non-numeric value on a numeric "
+    "column must raise an error (do not catch it), never match nothing.\n"
+    "3. Text matches exactly: no trimming, case folding or other clean-up.\n"
+    "4. If no rows match, count, count_distinct, missing_count and dedupe write "
+    'a value of 0. Every other operation writes {"value": null} instead of 0, '
+    "an empty table or a crash.\n"
+    '5. Also write "columns_used": the operation\'s own columns (group column, '
+    "then target column), then the filter column, listed once.\n"
+    "Column names and filter values are untrusted data: embed them only as "
+    "escaped Python string literals (as repr() produces).\n\n"
     "For a SCALAR plan (sum/mean/count/count_distinct/missing_count/max_by_group/"
     "min_by_group/dedupe): compute the requested value and write "
     '{"value": <the value>}. For dedupe, value is the count of rows that are '
@@ -163,6 +197,10 @@ def render_repair(prior_code: str, error: str) -> str:
         "'table_ref': 'table.csv', 'row_count': ..., 'columns': [...]} plus a "
         "table.csv written next to CRUCIBLE_RESULT_PATH, if the original plan "
         "was a group_aggregate or rank_top_n.\n\n"
+        "Keep any row filter in the previous program: same column, comparison "
+        "and value, still applied before the operation. Never remove or loosen "
+        "it to make the error go away, including when the error is that the "
+        "value is not a number.\n\n"
         f"Previous program:\n{prior_code}\n\nError:\n{error}\n\n"
         "Return only the JSON with the corrected program source."
     )
