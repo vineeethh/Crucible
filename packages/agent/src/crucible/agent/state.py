@@ -85,6 +85,9 @@ class ExecutionEvidence(BaseModel):
     result: dict[str, object] | None = None
     stderr_excerpt: str = ""
     error_detail: str | None = None
+    # The exception and failing line with cell values removed (repair_errors.py): the
+    # only part of stderr that may reach a model.
+    error_summary: str = ""
     image_ref: str = ""
     backend: str = ""
     code_sha256: str = ""

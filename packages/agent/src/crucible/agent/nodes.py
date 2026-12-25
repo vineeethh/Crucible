@@ -24,6 +24,7 @@ from crucible.agent.ports import (
     ModelGateway,
 )
 from crucible.agent.provenance import build_answer, output_guard
+from crucible.agent.repair_errors import describe_error
 from crucible.agent.schemas import (
     Answer,
     Provenance,
@@ -284,6 +285,14 @@ class AgentNodes:
             result=result.result,
             stderr_excerpt=result.stderr[:500],
             error_detail=result.error_detail,
+            error_summary=describe_error(
+                result.stderr,
+                source=state.code_source,
+                columns=[c.name for c in state.profile],
+                contents=[f.content for f in self.ctx.files if f.content],
+            )
+            if not result.ok
+            else "",
             image_ref=result.image_ref,
             backend=self.ctx.executor.backend,
             code_sha256=state.code_sha256 or "",
@@ -393,7 +402,9 @@ class AgentNodes:
                 plan=state.plan,
                 profile=state.profile,
                 prior_code=state.code_source,
-                error=ev.error_detail or ev.stderr_excerpt or ev.exit_class,
+                error="\n".join(
+                    filter(None, [ev.error_detail or ev.exit_class, ev.error_summary])
+                ),
             )
         except ValueError as exc:
             # Already inside the bounded repair loop (policy.MAX_REPAIRS, an
