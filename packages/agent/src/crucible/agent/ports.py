@@ -139,6 +139,16 @@ class RunView:
 
 
 @dataclass(frozen=True, slots=True)
+class DatasetFileView:
+    """A further file of a multi-file dataset; its bytes are loaded by key."""
+
+    object_key: str
+    content_sha256: str
+    media_type: str
+    filename: str
+
+
+@dataclass(frozen=True, slots=True)
 class DatasetView:
     version_id: str
     object_key: str
@@ -150,6 +160,8 @@ class DatasetView:
     # populate it (see ColumnView.distinct_count). Used only by the host-side
     # anti-fabrication guard, never sent to a model.
     row_count: int | None = None
+    # The other files of a multi-file dataset; empty for a single upload.
+    extra_files: tuple[DatasetFileView, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

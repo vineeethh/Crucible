@@ -16,7 +16,7 @@ from crucible.agent.nodes import AgentContext
 from crucible.agent.ports import AgentPersistence, AnswerCache, ModelGateway
 from crucible.agent.state import AgentState, Node
 from crucible.domain import TERMINAL_RUN_STATES, RunStatus
-from crucible.execution import ExecutionLimits, Executor
+from crucible.execution import DatasetInput, ExecutionLimits, Executor
 
 logger = logging.getLogger("crucible.agent.orchestrator")
 
@@ -33,6 +33,17 @@ async def _build_context(
     if dataset is None:
         raise AgentError(f"dataset version {dataset_version_id} not found")
     dataset_bytes = await persistence.load_dataset_bytes(dataset.object_key)
+    extra_files = tuple(
+        [
+            DatasetInput(
+                filename=f.filename,
+                media_type=f.media_type,
+                sha256=f.content_sha256,
+                content=await persistence.load_dataset_bytes(f.object_key),
+            )
+            for f in dataset.extra_files
+        ]
+    )
     return AgentContext(
         persistence=persistence,
         model=model,
@@ -41,6 +52,7 @@ async def _build_context(
         dataset_bytes=dataset_bytes,
         limits=limits,
         cache=cache,
+        extra_files=extra_files,
     )
 
 

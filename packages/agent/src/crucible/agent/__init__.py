@@ -14,6 +14,7 @@ from crucible.agent.cache import (
 from crucible.agent.errors import AgentError, ModelNotConfigured, ModelUnavailable
 from crucible.agent.evaluate import EphemeralPersistence, EvalTrace, run_to_completion
 from crucible.agent.graph import GraphRunner
+from crucible.agent.manifest import build_manifest
 from crucible.agent.models import (
     JUDGE_RUBRIC_VERSION,
     FakeJudge,
@@ -32,6 +33,7 @@ from crucible.agent.ports import (
     AnswerCache,
     AttemptRecord,
     CachedAnswer,
+    DatasetFileView,
     DatasetView,
     ModelConfig,
     ModelGateway,
@@ -59,6 +61,7 @@ from crucible.agent.state import (
     AgentState,
     ColumnView,
     ExecutionEvidence,
+    FileManifest,
     Node,
     TerminalReason,
 )
@@ -81,10 +84,12 @@ __all__ = [
     "CachedAnswer",
     "ChallengeOutcome",
     "ColumnView",
+    "DatasetFileView",
     "DatasetView",
     "EphemeralPersistence",
     "EvalTrace",
     "ExecutionEvidence",
+    "FileManifest",
     "FakeJudge",
     "FakeLiteModel",
     "FakeModel",
@@ -111,6 +116,7 @@ __all__ = [
     "TieredModelGateway",
     "VerificationDecision",
     "VerificationVector",
+    "build_manifest",
     "compute_cache_key",
     "config_signature",
     "normalize_question",

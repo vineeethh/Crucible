@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import hashlib
 import io
+from collections.abc import Sequence
+from dataclasses import replace
 
 import polars as pl
 
@@ -44,7 +46,9 @@ def _read(data: bytes, media_type: str) -> pl.DataFrame | None:
         buf = io.BytesIO(data)
         if media_type == "application/vnd.apache.parquet":
             return pl.read_parquet(buf)
-        return pl.read_csv(buf, infer_schema_length=10_000, try_parse_dates=True)
+        # Every cell stays text: a parse/write round trip would rewrite "007",
+        # "1,200" or a date, and the program would then see different data.
+        return pl.read_csv(buf, infer_schema=False)
     except Exception:  # noqa: BLE001 - a transform that can't even parse skips, never crashes
         return None
 
@@ -65,7 +69,7 @@ def shuffle_rows(data: bytes, media_type: str, *, seed: int = 1337) -> bytes | N
     return _write(df.sample(fraction=1.0, shuffle=True, seed=seed), media_type)
 
 
-def reorder_columns(data: bytes, media_type: str) -> bytes | None:
+def reorder_columns(data: bytes, media_type: str, *, seed: int = 0) -> bytes | None:
     df = _read(data, media_type)
     if df is None or df.width < 2:
         return None
@@ -76,6 +80,31 @@ _TRANSFORMS: tuple[tuple[str, str, str], ...] = (
     ("row_shuffle", "shuffle_rows", "the result is unchanged when rows are reordered"),
     ("column_reorder", "reorder_columns", "the result is unchanged when columns are reordered"),
 )
+
+
+def _transform_files(
+    fn_name: str, files: Sequence[DatasetInput]
+) -> tuple[DatasetInput, ...] | None:
+    """Apply one transform to every file it can apply to, or None if there is no
+    such file. Each file gets its own seed: the same shuffle everywhere would
+    keep rows lined up across files and hide a program that pairs them by
+    position instead of joining on a key."""
+    out: list[DatasetInput] = []
+    changed = False
+    for i, f in enumerate(files):
+        data = (
+            _TRANSFORM_FNS[fn_name](f.content, f.media_type, seed=1337 + i)
+            if f.content is not None
+            else None
+        )
+        if data is None:
+            out.append(f)
+            continue
+        changed = True
+        out.append(replace(f, sha256=hashlib.sha256(data).hexdigest(), content=data))
+    return tuple(out) if changed else None
+
+
 _TRANSFORM_FNS = {"shuffle_rows": shuffle_rows, "reorder_columns": reorder_columns}
 
 
@@ -108,8 +137,10 @@ async def run_challenges(
     dataset: DatasetInput,
     limits: ExecutionLimits,
     baseline_result: dict[str, object],
+    extra_files: tuple[DatasetInput, ...] = (),
 ) -> list[ChallengeOutcome]:
-    """Re-run `program` against each transformed dataset and compare to the
+    """Re-run `program` with every file transformed (one run per transform,
+    however many files there are) and compare to the
     baseline (already-verified-as-executed) result. Never raises: a transform
     that can't apply (e.g. too few rows) is skipped, not reported as failed —
     absence of evidence isn't evidence of a bug."""
@@ -118,7 +149,7 @@ async def run_challenges(
         return outcomes  # no local bytes to transform (e.g. a microVM grant)
 
     for transform_name, fn_name, relation in _TRANSFORMS:
-        transformed = _TRANSFORM_FNS[fn_name](dataset.content, dataset.media_type)
+        transformed = _transform_files(fn_name, (dataset, *extra_files))
         if transformed is None:
             continue  # not applicable to this dataset shape — no evidence either way
 
@@ -126,12 +157,8 @@ async def run_challenges(
             run_id=run_id,
             attempt_id=f"{attempt_id}-challenge-{transform_name}",
             program=program,
-            dataset=DatasetInput(
-                filename=dataset.filename,
-                media_type=dataset.media_type,
-                sha256=hashlib.sha256(transformed).hexdigest(),
-                content=transformed,
-            ),
+            dataset=transformed[0],
+            extra_files=transformed[1:],
             limits=limits,
         )
         result = await executor.execute(request)

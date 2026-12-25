@@ -452,6 +452,8 @@ class FakeModel:
                 confidence=0.0,
             )
 
+        if len({c.file for c in profile}) > 1:
+            return abstain("the rule-based planner reads one file at a time")
         if problem:
             return abstain(problem)
         plan = self._plan_operation(q, qt, profile, match, match_group, abstain)

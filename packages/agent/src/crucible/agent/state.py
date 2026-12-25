@@ -57,6 +57,22 @@ class ColumnView(BaseModel):
     null_count: int | None = None
     min_value: str | None = None  # a clipped repr, per storage.profiler._clip
     max_value: str | None = None
+    # Set only when a run has several files (see manifest.py), so one-file
+    # prompts and checks are exactly what they were.
+    file: str | None = None
+    file_row_count: int | None = None
+    null_ratio: float | None = None
+    # Leading cell values, aligned by row within a file. Raw untrusted data:
+    # empty unless the caller opted in to sample rows.
+    samples: list[str] = Field(default_factory=list)
+
+
+class FileManifest(BaseModel):
+    """What one file of a bundle contains, with no interpretation."""
+
+    file: str
+    row_count: int
+    columns: list[ColumnView]
 
 
 class ExecutionEvidence(BaseModel):
@@ -85,6 +101,7 @@ class AgentState(BaseModel):
 
     # Populated as the graph runs.
     profile: list[ColumnView] = Field(default_factory=list)
+    manifest: list[FileManifest] = Field(default_factory=list)  # one entry per file
     dataset_sha256: str | None = None
     dataset_ready: bool = True
     cache_key: str | None = None

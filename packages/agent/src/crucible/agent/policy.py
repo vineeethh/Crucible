@@ -22,7 +22,7 @@ from crucible.agent.schemas import (
     VerificationDecision,
     VerificationVector,
 )
-from crucible.agent.state import ColumnView
+from crucible.agent.state import ColumnView, FileManifest
 from crucible.domain import FailureCategory
 from crucible.execution import ArtifactRef
 
@@ -158,14 +158,17 @@ def check_column_semantics(
     name_looks_like_id = _last_token(col) == "id"
 
     value_looks_like_id = False
-    if row_count and row_count > 0:
+    if (row_count and row_count > 0) or any(c.file_row_count for c in profile):
         match = next((c for c in profile if c.name == col), None)
+        if match is not None and match.file_row_count is not None:
+            row_count = match.file_row_count  # its own file, not the whole bundle
         # Nearly-all-unique values suggest a key, but only for non-float columns:
         # prices and amounts are naturally unique, and IDs are never fractional.
         # A handful of rows is too few to infer anything from uniqueness.
         if (
             match is not None
             and match.distinct_count is not None
+            and row_count is not None
             and row_count >= _MIN_ROWS_FOR_UNIQUENESS
             and not match.dtype.lower().startswith("float")
         ):
@@ -222,7 +225,9 @@ def check_plausibility(
     value = result.get("value")
 
     def by_name(name: str | None) -> ColumnView | None:
-        return next((c for c in profile if c.name == name), None) if name else None
+        # A name found in several files has no single set of stats to compare to.
+        matches = [c for c in profile if c.name == name] if name else []
+        return matches[0] if len(matches) == 1 else None
 
     if plan.operation is Operation.COUNT and isinstance(value, int) and row_count is not None:
         if value > row_count:
@@ -277,3 +282,59 @@ def check_plausibility(
         violations.append(f"value is not finite ({value!r})")
 
     return violations
+
+
+def check_output_shape(
+    plan: AnalysisPlan, result: dict[str, object], manifest: Sequence[FileManifest]
+) -> tuple[list[str], list[str]]:
+    """Generic sanity checks on the size and emptiness of an answer. Returns
+    `(violations, suspicions)`: a violation cannot come from a correct program;
+    a suspicion might, so it goes to a person instead of being rejected.
+
+    An empty or blank table is only unexpected when nothing in the plan could
+    have removed the rows, so a plan with a filter is left alone."""
+    violations: list[str] = []
+    suspicions: list[str] = []
+    if not manifest:
+        return violations, suspicions
+    sizes = [f.row_count for f in manifest]
+
+    rows = result.get("value")
+    if (
+        plan.answer_kind is AnswerKind.TABLE
+        and plan.filter is None
+        and isinstance(rows, list)
+        and max(sizes) > 0
+    ):
+        if not rows:
+            violations.append("the result table is empty although the input has rows")
+        elif all(isinstance(r, dict) for r in rows):
+            target = [c for f in manifest for c in f.columns if c.name == plan.target_column]
+            has_data = not target or any(c.null_ratio != 1.0 for c in target)
+            for key in rows[0]:
+                if key != plan.group_column and has_data and all(_is_blank(r.get(key)) for r in rows):
+                    violations.append(f"every value in result column {key!r} is empty")
+
+    if len(manifest) > 1:
+        # Joining on a key that repeats in both files multiplies rows, and every
+        # total computed afterwards is inflated.
+        joined = result.get("joined_rows")
+        table_rows = result.get("row_count") if plan.answer_kind is AnswerKind.TABLE else None
+        for label, n in (("joined rows", joined), ("table rows", table_rows)):
+            if not isinstance(n, int) or isinstance(n, bool):
+                continue
+            if n > sum(sizes):
+                violations.append(
+                    f"{n} {label} is more than all input rows together ({sum(sizes)}); "
+                    "a join key probably repeats in both files"
+                )
+            elif label == "joined rows" and n > max(sizes):
+                suspicions.append(
+                    f"{n} joined rows is more than the largest input file ({max(sizes)}); "
+                    "a join key may repeat in both files"
+                )
+    return violations, suspicions
+
+
+def _is_blank(value: object) -> bool:
+    return value is None or (isinstance(value, float) and math.isnan(value))

@@ -8,10 +8,12 @@ they hold no infrastructure references of their own.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from crucible.agent import policy, prompts
 from crucible.agent.cache import compute_cache_key, config_signature, question_sha256
+from crucible.agent.manifest import build_manifest
 from crucible.agent.metamorphic import run_challenges
 from crucible.agent.models.codegen import generate_source  # noqa: F401 (referenced in prompts)
 from crucible.agent.ports import (
@@ -36,6 +38,8 @@ from crucible.execution import (
     ExecutionProgram,
     ExecutionRequest,
     Executor,
+    bundle_sha256,
+    validate_bundle,
 )
 
 
@@ -56,6 +60,20 @@ class AgentContext:
     # Exact-answer cache (Phase 8). None = the feature flag is off, and the
     # EXACT_CACHE node is a pass-through — the pre-Phase-8 behavior.
     cache: AnswerCache | None = None
+    # The other files of a multi-file dataset, already loaded.
+    extra_files: tuple[DatasetInput, ...] = ()
+    # Raw rows per file shown to the model. 0 keeps cell values out of prompts.
+    profile_sample_rows: int = 0
+
+    @property
+    def files(self) -> tuple[DatasetInput, ...]:
+        first = DatasetInput(
+            filename=self.dataset.filename,
+            media_type=self.dataset.media_type,
+            sha256=self.dataset.content_sha256 or "",
+            content=self.dataset_bytes,
+        )
+        return (first, *self.extra_files)
 
 
 class AgentNodes:
@@ -80,8 +98,30 @@ class AgentNodes:
         return NodeResult(Node.PROFILE)
 
     async def profile(self, state: AgentState) -> NodeResult:
+        """Describe every file. One file keeps the profile computed at upload;
+        several files are described by the manifest, column by column."""
+        files = self.ctx.files
         state.profile = list(self.ctx.dataset.profile)
         state.dataset_sha256 = self.ctx.dataset.content_sha256
+        several = len(files) > 1
+        try:
+            validate_bundle(files)
+            # Parsing can be slow on large files: keep the event loop free.
+            state.manifest = await asyncio.to_thread(
+                build_manifest, files, sample_rows=self.ctx.profile_sample_rows
+            )
+        except ValueError as exc:
+            if several:
+                return self._abstain(state, f"the dataset bundle cannot be used: {exc}")
+            state.manifest = []  # the upload-time profile still stands
+        if several:
+            state.dataset_sha256 = bundle_sha256(files)
+            state.profile = [c for f in state.manifest for c in f.columns]
+        elif state.manifest and self.ctx.profile_sample_rows > 0:
+            samples = {c.name: c.samples for c in state.manifest[0].columns}
+            state.profile = [
+                c.model_copy(update={"samples": samples.get(c.name, [])}) for c in state.profile
+            ]
         if not state.profile:
             return self._abstain(state, "the dataset has no readable schema")
         return NodeResult(Node.EXACT_CACHE)
@@ -231,12 +271,8 @@ class AgentNodes:
             run_id=state.run_id,
             attempt_id=str(state.repair_count + 1),
             program=ExecutionProgram(state.code_source),
-            dataset=DatasetInput(
-                filename=self.ctx.dataset.filename,
-                media_type=self.ctx.dataset.media_type,
-                sha256=self.ctx.dataset.content_sha256 or "",
-                content=self.ctx.dataset_bytes,
-            ),
+            dataset=self.ctx.files[0],
+            extra_files=self.ctx.extra_files,
             limits=self.ctx.limits,
         )
         result = await self.ctx.executor.execute(request)
@@ -322,12 +358,8 @@ class AgentNodes:
                 run_id=state.run_id,
                 attempt_id=str(state.repair_count + 1),
                 program=ExecutionProgram(state.code_source),
-                dataset=DatasetInput(
-                    filename=self.ctx.dataset.filename,
-                    media_type=self.ctx.dataset.media_type,
-                    sha256=self.ctx.dataset.content_sha256 or "",
-                    content=self.ctx.dataset_bytes,
-                ),
+                dataset=self.ctx.files[0],
+                extra_files=self.ctx.extra_files,
                 limits=self.ctx.limits,
                 baseline_result=ev.result or {},
             )
@@ -440,9 +472,19 @@ class AgentNodes:
                 for c in violated
             )
 
-        plausibility_violations = policy.check_plausibility(
-            state.plan, result, state.profile, self.ctx.dataset.row_count
+        # Over several files the bound on a count is every row of every file.
+        several = len(state.manifest) > 1
+        row_count = (
+            sum(f.row_count for f in state.manifest) if several else self.ctx.dataset.row_count
         )
+        plausibility_violations = policy.check_plausibility(
+            state.plan, result, state.profile, row_count
+        )
+        exploded, suspicious = policy.check_output_shape(state.plan, result, state.manifest)
+        plausibility_violations += exploded
+        if suspicious:
+            vector.ambiguous = True
+            vector.reasons.extend(suspicious)
         if plausibility_violations:
             # A count over the row count, a mean outside the column's own
             # observed range, a NaN — these are logically impossible outcomes

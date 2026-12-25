@@ -24,7 +24,7 @@ from crucible.agent.ports import (
     RunView,
 )
 from crucible.agent.state import AgentState, Node
-from crucible.execution import ExecutionLimits, Executor
+from crucible.execution import DatasetInput, ExecutionLimits, Executor
 
 
 @dataclass
@@ -98,6 +98,8 @@ async def run_to_completion(
     dataset: DatasetView,
     dataset_bytes: bytes,
     cache: AnswerCache | None = None,
+    extra_files: tuple[DatasetInput, ...] = (),
+    profile_sample_rows: int = 0,
 ) -> EvalTrace:
     # `cache` defaults to None in evaluation: cached replays would corrupt the
     # latency/cost measurements a policy report depends on. Cache-behavior
@@ -111,6 +113,8 @@ async def run_to_completion(
         dataset_bytes=dataset_bytes,
         limits=limits,
         cache=cache,
+        extra_files=extra_files,
+        profile_sample_rows=profile_sample_rows,
     )
     state = AgentState(
         run_id=f"eval-{uuid.uuid4().hex[:8]}",
