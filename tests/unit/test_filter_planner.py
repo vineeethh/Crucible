@@ -329,6 +329,16 @@ def test_at_least_is_not_a_superlative(question: str, column: str) -> None:
     assert (plan.filter.column, plan.filter.op) == (column, ">=")
 
 
+def test_a_reference_tag_is_not_a_condition() -> None:
+    assert _shape(_plan("What is the total shipping_cost? #0")) == (
+        "sum",
+        "shipping_cost",
+        None,
+        None,
+    )
+    assert _plan("What is the total shipping_cost for shipment #5?").is_abstain
+
+
 def test_lite_model_keeps_the_filter() -> None:
     plan = _plan("What is the total shipping_cost where region is East?", FakeLiteModel())
     assert plan.filter is not None

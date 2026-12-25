@@ -210,10 +210,12 @@ _CONDITION_SIGNAL = re.compile(
     r"|n['\u2019]t\b|\d",
     re.I,
 )
-# "Which region has the highest ..." and "top 5" restrict nothing.
+# "Which region has the highest ..." and "top 5" restrict nothing, and neither
+# does a reference tag after the end of the question ("... amount? #3").
 _NOT_A_SIGNAL = re.compile(
     r"\b(?:has|have)\s+the\s+(?=(?:highest|lowest|largest|smallest|most|least|fewest|greatest"
-    r"|maximum|minimum)\b)|\btop\s+\d+\b|\b\d+\s+(?=(?:largest|smallest|highest|lowest)\b)",
+    r"|maximum|minimum)\b)|\btop\s+\d+\b|\b\d+\s+(?=(?:largest|smallest|highest|lowest)\b)"
+    r"|(?<=[?.!])\s*#\d+\s*$",
     re.I,
 )
 # A comparison left over after the filter was cut out is a condition we missed.
