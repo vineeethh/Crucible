@@ -80,6 +80,7 @@ ignore = ["E501"]  # line length handled by formatter
 "tests/**" = ["T20"]
 "evals/references/**" = ["T20"]  # reference calculators intentionally print
 "scripts/**" = ["T20"]  # operator CLIs print their results
+"evals/benchmarks/**" = ["T20", "RUF001"]  # CLIs that print; the rupee sign is intended
 "**/cli.py" = ["T20"]  # the evaluation CLI prints its report summary
 
 # ---------------------------------------------------------------- mypy

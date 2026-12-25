@@ -1,0 +1,161 @@
+response_id,course,section,rating,attendance
+1,Data Mining,B,,55
+2,Networks,A,4,45
+3,Compilers,A,2,70
+4,Compilers,B,5,40
+5,Networks,A,1,48
+6,Data Mining,A,5,83
+7,Data Mining,A,3,47
+8,Data Mining,B,2,93
+9,Networks,B,3,85
+10,Data Mining,B,3,73
+11,Networks,B,1,81
+12,Networks,A,2,57
+13,Networks,B,,82
+14,Data Mining,A,4,75
+15,Data Mining,A,5,44
+16,Data Mining,B,1,99
+17,Data Mining,B,2,57
+18,Networks,B,5,38
+19,Networks,B,,55
+20,Data Mining,A,1,55
+21,Compilers,A,3,35
+22,Networks,B,3,46
+23,Data Mining,A,3,71
+24,Networks,A,4,96
+25,Compilers,B,1,82
+26,Compilers,B,1,46
+27,Networks,A,4,100
+28,Networks,A,1,74
+29,Data Mining,A,,91
+30,Compilers,A,1,49
+31,Compilers,A,5,61
+32,Data Mining,B,4,54
+33,Compilers,A,5,88
+34,Networks,A,1,77
+35,Data Mining,A,1,82
+36,Networks,A,4,39
+37,Data Mining,B,2,96
+38,Compilers,B,3,71
+39,Networks,B,1,47
+40,Networks,B,5,36
+41,Networks,A,,72
+42,Data Mining,B,1,85
+43,Data Mining,B,4,74
+44,Compilers,B,4,43
+45,Data Mining,B,3,73
+46,Networks,A,,68
+47,Data Mining,A,4,65
+48,Networks,A,3,72
+49,Networks,A,1,97
+50,Data Mining,B,4,46
+51,Data Mining,A,4,94
+52,Data Mining,B,4,50
+53,Networks,A,,81
+54,Compilers,A,5,82
+55,Data Mining,B,1,47
+56,Compilers,A,4,67
+57,Compilers,B,,99
+58,Compilers,A,3,91
+59,Compilers,B,1,69
+60,Networks,A,,44
+61,Compilers,B,1,51
+62,Networks,B,4,71
+63,Data Mining,A,3,43
+64,Compilers,B,5,80
+65,Data Mining,A,4,81
+66,Networks,A,,62
+67,Networks,A,1,99
+68,Networks,A,3,76
+69,Compilers,A,3,38
+70,Compilers,B,3,56
+71,Data Mining,A,1,95
+72,Data Mining,A,,78
+73,Data Mining,B,5,51
+74,Networks,B,1,48
+75,Data Mining,B,,55
+76,Networks,A,1,83
+77,Compilers,B,1,63
+78,Data Mining,B,1,57
+79,Networks,B,1,83
+80,Data Mining,B,2,73
+81,Compilers,B,2,67
+82,Networks,B,3,36
+83,Networks,A,2,99
+84,Data Mining,A,1,82
+85,Data Mining,B,3,87
+86,Data Mining,A,3,43
+87,Compilers,B,4,58
+88,Networks,A,4,55
+89,Compilers,B,2,79
+90,Data Mining,B,5,77
+91,Networks,A,1,80
+92,Networks,A,5,88
+93,Networks,A,,68
+94,Compilers,A,2,48
+95,Compilers,A,5,42
+96,Compilers,B,2,65
+97,Compilers,B,4,56
+98,Data Mining,A,3,46
+99,Compilers,B,,95
+100,Data Mining,B,2,57
+101,Networks,B,,80
+102,Compilers,B,5,64
+103,Data Mining,B,1,70
+104,Compilers,A,,86
+105,Data Mining,B,3,82
+106,Data Mining,A,5,74
+107,Compilers,A,1,46
+108,Compilers,B,3,75
+109,Networks,B,1,58
+110,Networks,A,3,49
+111,Compilers,A,1,42
+112,Networks,B,5,64
+113,Networks,B,5,92
+114,Compilers,A,2,43
+115,Compilers,B,1,53
+116,Networks,B,2,66
+117,Data Mining,B,2,88
+118,Networks,B,2,89
+119,Data Mining,A,2,62
+120,Compilers,B,3,78
+121,Networks,A,2,41
+122,Networks,A,3,91
+123,Networks,B,,73
+124,Data Mining,A,1,78
+125,Networks,A,,41
+126,Data Mining,B,1,83
+127,Networks,A,1,39
+128,Networks,A,1,82
+129,Data Mining,A,3,44
+130,Compilers,B,2,42
+131,Compilers,A,3,42
+132,Data Mining,A,2,67
+133,Data Mining,B,5,66
+134,Networks,B,4,35
+135,Compilers,B,2,89
+136,Compilers,A,2,39
+137,Compilers,B,1,64
+138,Networks,A,3,70
+139,Networks,A,1,100
+140,Compilers,A,1,45
+141,Data Mining,B,1,46
+142,Data Mining,A,3,52
+143,Compilers,A,3,35
+144,Compilers,B,5,90
+145,Data Mining,B,,37
+146,Data Mining,A,3,45
+147,Networks,A,3,35
+148,Networks,A,4,59
+149,Compilers,A,3,38
+150,Compilers,B,4,37
+151,Compilers,B,1,77
+152,Networks,B,4,62
+153,Data Mining,A,5,90
+154,Networks,B,,67
+155,Compilers,B,,70
+156,Data Mining,A,,37
+157,Compilers,B,,98
+158,Data Mining,A,2,76
+159,Data Mining,A,5,67
+160,Compilers,B,2,74

@@ -43,3 +43,5 @@ crash.log
 !**/terraform.tfvars.example
 .terraform.lock.hcl
 .env 
+# Third-party benchmark data (fetched by evals/benchmarks/download.py)
+evals/benchmarks/data/

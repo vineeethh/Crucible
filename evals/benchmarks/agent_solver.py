@@ -1,0 +1,105 @@
+"""Answer a messy question with the real Crucible agent graph: it plans, writes
+code, runs it in the product's own sandbox image, then checks the answer.
+
+The other solver in harness.py is one prompt with crash repair. Comparing the
+two shows what the agent's planning and checks add, or cost.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import time
+
+import httpx
+from evals.benchmarks.harness import ABSTAIN, Record, Task, make_executor
+
+from crucible.agent import DatasetView, OpenAICompatModel, build_manifest, run_to_completion
+from crucible.execution import DEFAULT_IMAGE, ExecutionLimits
+
+
+class _WithReasoningEffort(httpx.AsyncHTTPTransport):
+    """Adds the one request field the product's model client has no setting for."""
+
+    def __init__(self, effort: str) -> None:
+        super().__init__()
+        self._effort = effort
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        body = {**json.loads(request.content), "reasoning_effort": self._effort}
+        return await super().handle_async_request(
+            httpx.Request(
+                request.method,
+                request.url,
+                headers={k: v for k, v in request.headers.items() if k != "content-length"},
+                json=body,
+                extensions=request.extensions,
+            )
+        )
+
+
+def solve_with_agent(
+    task: Task, base_url: str, model_name: str, reasoning_effort: str | None
+) -> Record:
+    first, *rest = task.files
+    manifest = build_manifest([first])[0]
+    # As after an upload: one file, so no per-file fields on its columns.
+    profile = [
+        c.model_copy(update={"file": None, "file_row_count": None, "null_ratio": None})
+        for c in manifest.columns
+    ]
+    model = OpenAICompatModel(
+        base_url=base_url,
+        api_key=os.environ.get("OPENAI_API_KEY"),
+        model=model_name,
+        timeout_seconds=300,
+        transport=_WithReasoningEffort(reasoning_effort) if reasoning_effort else None,
+    )
+    record = Record(id=task.id, outcome="model_error", tags=list(task.tags))
+    started = time.monotonic()
+    try:
+        trace = asyncio.run(
+            run_to_completion(
+                model=model,
+                executor=make_executor(DEFAULT_IMAGE),
+                limits=ExecutionLimits(wall_seconds=25),
+                question=task.question,
+                dataset=DatasetView(
+                    version_id="bench",
+                    object_key="bench",
+                    content_sha256=first.sha256,
+                    media_type=first.media_type,
+                    filename=first.filename,
+                    profile=profile,
+                    row_count=manifest.row_count,
+                ),
+                dataset_bytes=first.content or b"",
+                extra_files=tuple(rest),
+            )
+        )
+    except Exception as exc:
+        record.detail = f"{type(exc).__name__}: {exc}"[:300]
+        return record
+    finally:
+        record.seconds = round(time.monotonic() - started, 2)
+
+    state = trace.state
+    programs = 1 + state.repair_count + state.revision_count
+    record.attempts = programs if state.code_source else 0
+    record.programs = [state.code_source] if state.code_source else []
+    record.detail = state.detail
+    if state.answer is None:
+        # Declined, or stopped for a person: either way no answer was given.
+        result: dict[str, object] = {ABSTAIN: state.detail or "sent to human review"}
+    else:
+        result = {"answer": state.answer.value}
+    record.result = result
+    verdict = task.grade(result)
+    if verdict == ABSTAIN:
+        record.outcome = "abstained"
+    elif verdict:
+        record.outcome = "passed_first" if programs == 1 else "self_healed"
+    else:
+        record.outcome = "wrong"
+    return record

@@ -1,0 +1,151 @@
+"""Run a benchmark.
+
+    # check the harness itself with known-good solutions (no model needed)
+    uv run python -m evals.benchmarks.run ds1000 --reference
+
+    # a local model through Ollama
+    uv run python -m evals.benchmarks.run messy --model qwen3.5:4b --reasoning-effort none
+
+    # a hosted model: the key is read from OPENAI_API_KEY, never from a flag
+    uv run python -m evals.benchmarks.run dabench --base-url https://... --model ...
+
+Results are appended one question at a time, so an interrupted run resumes.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import random
+import re
+import sys
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+
+from evals.benchmarks.harness import (
+    REPO,
+    ChatModel,
+    Record,
+    ReferenceModel,
+    Task,
+    make_executor,
+    render,
+    solve,
+    summarize,
+)
+
+BENCHMARKS = ("ds1000", "dabench", "messy", "messy-clean")
+
+
+def load(name: str) -> list[Task]:
+    if name == "ds1000":
+        from evals.benchmarks import ds1000
+
+        return ds1000.load()
+    if name == "dabench":
+        from evals.benchmarks import dabench
+
+        return dabench.load()
+    from evals.benchmarks import messy
+
+    return messy.load("clean" if name == "messy-clean" else "dirty")
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="evals.benchmarks.run")
+    p.add_argument("benchmark", choices=BENCHMARKS)
+    p.add_argument("--model")
+    p.add_argument("--base-url", default="http://localhost:11434/v1")
+    p.add_argument("--reasoning-effort", help="e.g. 'none' to switch a local model's thinking off")
+    p.add_argument(
+        "--agent",
+        action="store_true",
+        help="messy only: run the real Crucible agent (plan, code, checks) instead of one prompt",
+    )
+    p.add_argument("--reference", action="store_true", help="use the known-good solutions")
+    p.add_argument("--limit", type=int, help="a random but fixed sample of this many questions")
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--fresh", action="store_true", help="discard earlier results")
+    args = p.parse_args(argv)
+    if bool(args.model) == args.reference:
+        p.error("give either --model or --reference")
+    if args.agent and (args.reference or not args.benchmark.startswith("messy")):
+        p.error("--agent needs --model and a messy benchmark")
+
+    tasks = load(args.benchmark)
+    if args.reference:
+        tasks = [t for t in tasks if t.reference is not None]
+        if not tasks:
+            p.error(f"{args.benchmark} publishes no reference solutions")
+    if args.limit and args.limit < len(tasks):
+        tasks = random.Random(0).sample(tasks, args.limit)
+
+    model: ChatModel | ReferenceModel
+    if args.reference:
+        model = ReferenceModel({t.prompt: t.reference or "" for t in tasks})
+    else:
+        model = ChatModel(
+            args.base_url,
+            args.model,
+            os.environ.get("OPENAI_API_KEY"),
+            reasoning_effort=args.reasoning_effort,
+        )
+
+    out = REPO / "evals" / "reports" / "benchmarks"
+    out.mkdir(parents=True, exist_ok=True)
+    stem = f"{args.benchmark}-{re.sub(r'[^A-Za-z0-9.]+', '-', model.name)}"
+    if args.agent:
+        stem += "-agent"
+    log = out / f"{stem}.jsonl"
+    if args.fresh:
+        log.unlink(missing_ok=True)
+    done: dict[str, Record] = {}
+    if log.exists():
+        for line in log.read_text(encoding="utf-8").splitlines():
+            r = Record(**json.loads(line))
+            if r.outcome != "model_error":  # worth another try
+                done[r.id] = r
+
+    executor = make_executor()
+    if not asyncio.run(executor.healthcheck()):
+        raise SystemExit("Docker is not running")
+
+    def run_one(task: Task) -> Record:
+        if args.agent:
+            from evals.benchmarks.agent_solver import solve_with_agent
+
+            return solve_with_agent(task, args.base_url, args.model, args.reasoning_effort)
+        return solve(model, executor, task)
+
+    todo = [t for t in tasks if t.id not in done]
+    print(f"{args.benchmark}: {len(tasks)} questions, {len(todo)} to run, model {model.name}")
+    with ThreadPoolExecutor(args.workers) as pool, log.open("a", encoding="utf-8") as fh:
+        for i, r in enumerate(pool.map(run_one, todo), 1):
+            done[r.id] = r
+            fh.write(json.dumps(r.to_json(), default=str) + "\n")
+            fh.flush()
+            print(f"[{i}/{len(todo)}] {r.id}: {r.outcome} ({r.attempts} tries, {r.seconds}s)")
+
+    records = [done[t.id] for t in tasks]
+    groups: dict[str, list[Record]] = defaultdict(list)
+    for r in records:
+        for tag in r.tags:
+            groups[tag].append(r)
+    summary = summarize(records)
+    by_tag = {tag: summarize(rows) for tag, rows in groups.items()}
+    text = render(stem, summary, by_tag)
+    (out / f"{stem}.md").write_text(text, encoding="utf-8")
+    (out / f"{stem}.summary.json").write_text(
+        json.dumps({"summary": summary, "by_tag": by_tag}, indent=2) + "\n", encoding="utf-8"
+    )
+    print("\n" + text)
+    if args.reference and summary["solved"] != summary["n"]:
+        print("not solved:", [r.id for r in records if r.outcome != "passed_first"])
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

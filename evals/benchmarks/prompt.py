@@ -1,0 +1,57 @@
+"""The prompt for questions over data files. It shows what the product shows a
+model: file names, column names, types and null ratios, but no cell values."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+import polars as pl
+
+from crucible.agent import build_manifest, prompts
+from crucible.agent.state import ColumnView
+from crucible.execution import DatasetInput
+
+INSTRUCTION = """Write one Python program that answers a question about data files.
+
+- The files are in the read-only directory named by the CRUCIBLE_DATASET_DIR environment variable.
+- pandas 1.5.3, numpy, scipy and scikit-learn are installed. There is no network.
+- Real files are messy. Check the values and clean what the question needs before computing.
+- Write the answer as one JSON object to the path in the CRUCIBLE_RESULT_PATH environment variable. \
+Convert numpy values to plain Python first.
+- If the files cannot answer the question, or it could mean more than one column, do not guess: \
+write {"abstain": "<reason>"} instead.
+- Reply with the program only, in one ```python block."""
+
+
+def describe_files(files: Sequence[DatasetInput]) -> tuple[str, tuple[str, ...]]:
+    try:
+        columns = [c for f in build_manifest(files) for c in f.columns]
+        return prompts._schema_block(columns), tuple(c.name for c in columns)
+    except ValueError:
+        # Not UTF-8, or rows of uneven length: still name the columns.
+        views: list[ColumnView] = []
+        for f in files:
+            frame = pl.read_csv(
+                f.content or b"",
+                encoding="latin-1",
+                infer_schema=False,
+                truncate_ragged_lines=True,
+            )
+            views += [
+                ColumnView(
+                    name=c,
+                    dtype="unknown (the file does not parse cleanly as UTF-8 CSV)",
+                    file=f.safe_name,
+                    file_row_count=frame.height,
+                    null_ratio=frame[c].null_count() / max(frame.height, 1),
+                )
+                for c in frame.columns
+            ]
+        return prompts._schema_block(views), tuple(v.name for v in views)
+
+
+def program_prompt(
+    question: str, contract: str, files: Sequence[DatasetInput]
+) -> tuple[str, tuple[str, ...]]:
+    schema, columns = describe_files(files)
+    return f"{INSTRUCTION}\n\n{schema}\n\nQuestion: {question}\n\n{contract}", columns

@@ -1,0 +1,151 @@
+loan_id,branch,genre,days_late,returned
+5001,Central,Poetry,-,0
+5002,Riverside ,science,5,1
+5003,Riverside,Science ,9,Yes
+5004,RIVERSIDE,Fiction ,0,yes
+5005,Central ,Fiction,0,Yes
+5006,Central , Fiction,9,TRUE
+5007, Riverside, Fiction,14,Yes
+5008,Riverside,Fiction,0,1
+5009, Central,fiction,n/a,FALSE
+5010,RIVERSIDE,Fiction ,9,yes
+5011,HILLTOP,History ,n/a,No
+5012,hilltop,Science ,0,1
+5013, Central,History,N/A,0
+5014,Central ,History,14,Yes
+5015,hilltop,Poetry,30,yes
+5016,Central,Fiction,N/A,N
+5017,Hilltop,Science,30,1
+5018,riverside,Poetry,0,yes
+5019, Central,science,0,Yes
+5020,Central ,History ,9,Y
+5021,Riverside,poetry,,No
+5022,RIVERSIDE,Fiction,2,1
+5023,Hilltop , History,0,yes
+5024,Central ,Poetry ,0,TRUE
+5025,RIVERSIDE,FICTION,-,0
+5026,Hilltop ,History,0,Y
+5027,Hilltop ,SCIENCE,2,TRUE
+5028,CENTRAL,Science,5,yes
+5029, Hilltop,Poetry,N/A,N
+5030,Hilltop,Fiction,0,TRUE
+5031,CENTRAL,science,N/A,N
+5032,Central,SCIENCE,9,yes
+5033, Central,Fiction,n/a,no
+5034,HILLTOP,Fiction,N/A,FALSE
+5035,Hilltop,History,9,TRUE
+5036,central,Science,2,1
+5037, Central,Fiction ,2,Yes
+5038,riverside,FICTION,n/a,0
+5039,Riverside,Poetry,n/a,0
+5040,central,Science,0,TRUE
+5041,Central ,Science ,1,Yes
+5042,Central,HISTORY,9,Yes
+5043,Hilltop ,Science,n/a,FALSE
+5044,riverside,fiction,30,yes
+5045,Hilltop,Poetry,-,0
+5046,central,Fiction,30,TRUE
+5047,Central,HISTORY,9,1
+5048, Hilltop, History,-,0
+5049,Central ,Fiction ,0,1
+5050,RIVERSIDE,History ,,0
+5051,Hilltop , History,2,Y
+5052,HILLTOP,History,5,yes
+5053,Central,SCIENCE,0,yes
+5054, Riverside,Fiction ,,0
+5055,riverside,Fiction ,,no
+5056,Hilltop,Science,1,1
+5057,Hilltop,Fiction,14,Yes
+5058, Riverside,History ,,no
+5059,Central ,Poetry ,2,Yes
+5060,CENTRAL,POETRY,30,TRUE
+5061,Riverside, History,N/A,FALSE
+5062,Riverside ,POETRY,30,Yes
+5063, Riverside,Science,1,Yes
+5064,Central,FICTION,2,Y
+5065,Hilltop,science,0,Y
+5066,RIVERSIDE,History,-,FALSE
+5067,central,Poetry,0,1
+5068,Central ,Poetry,14,Yes
+5069,Hilltop,Poetry ,5,Y
+5070,Central , History,-,N
+5071,Central,SCIENCE,0,TRUE
+5072,Central , Science,14,TRUE
+5073,Central,History,1,TRUE
+5074, Riverside,Poetry,n/a,No
+5075,RIVERSIDE, Poetry,-,No
+5076,hilltop,History,14,TRUE
+5077,Hilltop,Poetry,0,Y
+5078,Riverside, History,9,yes
+5079,central, Science,0,Yes
+5080, Central, Science,1,yes
+5081,Hilltop, Fiction,0,Yes
+5082,Riverside,POETRY,9,1
+5083,Hilltop,History,0,Yes
+5084,Riverside ,History ,9,TRUE
+5085,Central , Science,9,Y
+5086,Central,Science ,1,TRUE
+5087,riverside,Poetry ,n/a,N
+5088,Riverside, Poetry,1,1
+5089,CENTRAL,Poetry ,14,1
+5090, Hilltop,HISTORY,,FALSE
+5091,Hilltop,history,,no
+5092,Central ,FICTION,N/A,FALSE
+5093,Central,HISTORY,0,1
+5094,riverside,science,2,Y
+5095,Central ,SCIENCE,9,yes
+5096,Riverside,Poetry,0,Yes
+5097,HILLTOP,FICTION,9,TRUE
+5098,Riverside,Science,1,1
+5099,Riverside,History,0,1
+5100,CENTRAL,History,2,TRUE
+5101,Central ,FICTION,14,Y
+5102,CENTRAL,Poetry,0,Yes
+5103, Riverside,Science,1,Y
+5104,Hilltop,Fiction ,30,1
+5105,Central ,Science ,30,1
+5106,Riverside,Fiction,30,yes
+5107,Hilltop,fiction,1,Y
+5108,Central,Fiction,9,1
+5109,Riverside,Fiction,30,Yes
+5110,Riverside,FICTION,0,yes
+5111,Central,science,,FALSE
+5112,Central ,Poetry,N/A,N
+5113,Hilltop,FICTION,2,Yes
+5114, Riverside,poetry,5,TRUE
+5115, Riverside, Science,0,TRUE
+5116, Central,Science ,0,Yes
+5117,CENTRAL, Science,N/A,0
+5118,Hilltop,Science ,0,1
+5119,Central,POETRY,5,1
+5120,central,POETRY,-,FALSE
+5121,HILLTOP, Science,0,Y
+5122,Central ,Fiction,9,1
+5123,Central,Poetry ,n/a,no
+5124,Central,Science,0,Y
+5125,Central ,Science ,0,Yes
+5126,Riverside,Poetry,2,Y
+5127, Hilltop,Fiction ,-,FALSE
+5128,Hilltop ,poetry,30,1
+5129,Riverside ,Poetry,30,Yes
+5130, Central,Science,0,yes
+5131,Hilltop, Fiction,n/a,N
+5132,Hilltop,Science,30,Yes
+5133,Central ,Fiction,0,1
+5134,riverside,Science ,1,1
+5135,Central ,POETRY,n/a,0
+5136, Central,Science,14,yes
+5137,central,POETRY,1,TRUE
+5138,RIVERSIDE,poetry,30,Y
+5139,Central ,Poetry,0,Y
+5140,Riverside ,Science,9,yes
+5141,Riverside,poetry,0,1
+5142,CENTRAL,history,2,yes
+5143,Riverside ,History,5,yes
+5144, Central,fiction,,no
+5145, Riverside,HISTORY,14,1
+5146,HILLTOP,History,9,Y
+5147,riverside,FICTION,0,1
+5148,Riverside ,Fiction,0,1
+5149, Central,History,5,TRUE
+5150,Riverside,history,0,yes
