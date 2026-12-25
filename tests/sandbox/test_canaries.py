@@ -149,25 +149,29 @@ def test_root_filesystem_is_read_only(run_program: RunProgram) -> None:
 
 
 def test_sandbox_exposes_only_the_assigned_dataset(run_program: RunProgram) -> None:
-    """The input mount contains only this run's program and its one dataset —
+    """The input mount contains only this run's program and its dataset files —
     no other tenant's files, no host paths."""
-    source = EMIT + "emit({'sandbox': sorted(os.listdir('/sandbox'))})\n"
+    source = (
+        EMIT + "emit({'sandbox': sorted(os.listdir('/sandbox')), "
+        "'data': sorted(os.listdir(os.environ['CRUCIBLE_DATASET_DIR']))})\n"
+    )
     result = run_program(source)
     assert result.ok
-    assert result.result == {"sandbox": ["program.py", "sample.csv"]}
+    assert result.result == {"sandbox": ["data", "program.py"], "data": ["sample.csv"]}
 
 
 def test_no_host_secrets_in_environment(run_program: RunProgram) -> None:
-    """The program's environment holds only the two fixed sandbox paths and a
+    """The program's environment holds only the fixed sandbox paths and a
     minimal PATH/HOME — never a cloud credential, database URL, or API key."""
     source = EMIT + "emit({'env': sorted(os.environ.keys())})\n"
     result = run_program(source)
     assert result.ok
     env_keys = set(result.result["env"])
-    # Only the two fixed sandbox paths plus benign runtime/locale defaults; the
+    # Only the fixed sandbox paths plus benign runtime/locale defaults; the
     # host's real environment (cloud creds, DB/Redis URLs, provider keys) is not
     # inherited into the child at all (see the harness's minimal child_env).
     benign = {
+        "CRUCIBLE_DATASET_DIR",
         "CRUCIBLE_DATASET_PATH",
         "CRUCIBLE_RESULT_PATH",
         "PATH",

@@ -1,7 +1,7 @@
 """The fixed execution protocol (master plan §9.4).
 
 The control plane (worker) sends a *fixed* request: run/attempt IDs, program
-source and its hash, one dataset input, resource limits, an allowed result
+source and its hash, a read-only bundle of one or more dataset files, resource limits, an allowed result
 contract, and trace context. The sandbox returns an exit class, truncated
 stdout/stderr, resource usage, a validated structured result, and artifact
 hashes.
@@ -18,6 +18,7 @@ the standard library (the Docker SDK is an optional, lazily imported backend).
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -26,6 +27,10 @@ from crucible.domain import FailureCategory
 # Bytes-per-unit helpers keep the limit definitions readable.
 _MiB = 1024 * 1024
 _KiB = 1024
+
+# Bounds on a multi-file bundle. A single upload is already bounded upstream.
+MAX_BUNDLE_FILES = 32
+MAX_BUNDLE_BYTES = 200 * _MiB
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +65,7 @@ class ExecutionLimits:
 
 @dataclass(frozen=True, slots=True)
 class DatasetInput:
-    """The single read-only dataset the program may read.
+    """One read-only data file the program may read.
 
     `filename` is sanitized to a safe basename before it reaches the sandbox;
     `content` is the bytes to expose (local Docker path). A microVM backend uses
@@ -83,6 +88,24 @@ class DatasetInput:
         return cleaned[:128]
 
 
+def validate_bundle(files: Sequence[DatasetInput]) -> None:
+    """Raise ValueError if several files cannot share one directory safely."""
+    if len(files) <= 1:
+        return
+    if len(files) > MAX_BUNDLE_FILES:
+        raise ValueError(f"a dataset bundle may hold at most {MAX_BUNDLE_FILES} files")
+    if sum(len(f.content or b"") for f in files) > MAX_BUNDLE_BYTES:
+        raise ValueError(f"a dataset bundle may hold at most {MAX_BUNDLE_BYTES} bytes")
+    seen: set[str] = set()
+    for f in files:
+        # Compared after sanitizing and ignoring case: two such names would
+        # overwrite each other on a case-insensitive host filesystem.
+        key = f.safe_name.casefold()
+        if key in seen:
+            raise ValueError(f"two files in the bundle share the name {f.safe_name!r}")
+        seen.add(key)
+
+
 @dataclass(frozen=True, slots=True)
 class ExecutionProgram:
     """Untrusted Python source. The only thing the model contributes."""
@@ -96,12 +119,23 @@ class ExecutionProgram:
 
 @dataclass(frozen=True, slots=True)
 class ExecutionRequest:
+    """`dataset` is the first file of the bundle and `extra_files` the rest, so
+    a one-file bundle is simply a request without `extra_files`."""
+
     run_id: str
     attempt_id: str
     program: ExecutionProgram
     dataset: DatasetInput
     limits: ExecutionLimits = field(default_factory=ExecutionLimits)
     trace_context: dict[str, str] = field(default_factory=dict)
+    extra_files: tuple[DatasetInput, ...] = ()
+
+    def __post_init__(self) -> None:
+        validate_bundle(self.files)
+
+    @property
+    def files(self) -> tuple[DatasetInput, ...]:
+        return (self.dataset, *self.extra_files)
 
 
 class ExitClass(StrEnum):

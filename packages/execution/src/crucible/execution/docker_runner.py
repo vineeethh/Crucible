@@ -4,13 +4,13 @@ Every containment control is set explicitly here, and every one is deny-by-
 default. The model contributes the program source and the dataset bytes; it
 contributes nothing to the container configuration. There is no code path by
 which a value from the request becomes an image name, a mount, a capability, a
-network setting, or an environment variable beyond the two fixed paths.
+network setting, or an environment variable beyond the fixed paths.
 
 Controls applied to every run (master plan §9.3):
   - network_disabled: no egress, no DNS, no cloud-metadata endpoint
   - read-only root filesystem
   - writable space only via a dedicated per-run results mount and a tmpfs /tmp
-  - the dataset mounted read-only
+  - the dataset files mounted read-only, in one directory
   - non-root user, all Linux capabilities dropped, no-new-privileges
   - memory (no swap), pids, and CPU caps; wall-clock kill from the host
   - RLIMIT_CPU / RLIMIT_FSIZE inside, enforced by the harness
@@ -37,6 +37,10 @@ from crucible.execution.protocol import (
 )
 
 DEFAULT_IMAGE = "crucible-sandbox-runner:local"
+
+# Inside the read-only /sandbox mount, away from program.py so that no file name
+# can replace the program.
+_DATA_SUBDIR = "data"
 
 _SIGKILL, _SIGXFSZ, _SIGXCPU = 9, 25, 24
 
@@ -95,7 +99,8 @@ class DockerExecutor:
         limits = request.limits
         work = self._work_root / f"{request.run_id}_{request.attempt_id}_{uuid.uuid4().hex[:8]}"
         in_dir, out_dir = work / "in", work / "out"
-        in_dir.mkdir(parents=True, exist_ok=True)
+        data_dir = in_dir / _DATA_SUBDIR
+        data_dir.mkdir(parents=True, exist_ok=True)
         out_dir.mkdir(parents=True, exist_ok=True)
         # The container runs as a fixed non-root UID (10001) that maps to no host
         # user; on a native-Linux host the bind-mounted results dir would be owned
@@ -106,15 +111,15 @@ class DockerExecutor:
         # is enforced on the container in `_container_config`.
         out_dir.chmod(0o777)
 
-        dataset_name = request.dataset.safe_name
         (in_dir / "program.py").write_text(request.program.source, encoding="utf-8")
-        if request.dataset.content is not None:
-            (in_dir / dataset_name).write_bytes(request.dataset.content)
+        for file in request.files:
+            if file.content is not None:
+                (data_dir / file.safe_name).write_bytes(file.content)
 
         container = None
         try:
             container = client.containers.create(
-                **self._container_config(request, in_dir, out_dir, dataset_name)
+                **self._container_config(request, in_dir, out_dir)
             )
             container.start()
             wall_killed, oom_killed = self._await_exit(container, limits.wall_seconds)
@@ -136,11 +141,15 @@ class DockerExecutor:
             shutil.rmtree(work, ignore_errors=True)
 
     def _container_config(
-        self, request: ExecutionRequest, in_dir: Path, out_dir: Path, dataset_name: str
+        self, request: ExecutionRequest, in_dir: Path, out_dir: Path
     ) -> dict[str, Any]:
         limits = request.limits
+        data_dir = f"/sandbox/{_DATA_SUBDIR}"
         environment = {
-            "CRUCIBLE_DATASET_PATH": f"/sandbox/{dataset_name}" if request.dataset.content else "",
+            "CRUCIBLE_DATASET_DIR": data_dir,
+            "CRUCIBLE_DATASET_PATH": (
+                f"{data_dir}/{request.dataset.safe_name}" if request.dataset.content else ""
+            ),
             "CRUCIBLE_RESULTS_DIR": "/results",
             "CRUCIBLE_CPU_SECONDS": str(limits.cpu_seconds),
             "CRUCIBLE_FILE_BYTES": str(limits.file_bytes),

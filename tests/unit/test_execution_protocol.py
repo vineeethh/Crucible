@@ -37,7 +37,15 @@ def test_request_schema_has_no_sandbox_config_fields() -> None:
     capabilities. The request must expose no image, mount, network, env, or
     package field — only the program, the dataset, and (host-set) limits."""
     fields = {f.name for f in dataclasses.fields(ExecutionRequest)}
-    assert fields == {"run_id", "attempt_id", "program", "dataset", "limits", "trace_context"}
+    assert fields == {
+        "run_id",
+        "attempt_id",
+        "program",
+        "dataset",
+        "extra_files",
+        "limits",
+        "trace_context",
+    }
     forbidden = {
         "image",
         "network",

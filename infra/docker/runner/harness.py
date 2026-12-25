@@ -5,7 +5,7 @@ trusted code in the sandbox. It:
 
   1. reads the untrusted program from /sandbox/program.py (read-only mount),
   2. runs it as a subprocess with additional per-process resource limits and a
-     minimal environment (the dataset path and result path, nothing else),
+     minimal environment (the dataset paths and result path, nothing else),
   3. captures and truncates stdout/stderr,
   4. writes an authoritative manifest.json to /results describing what happened.
 
@@ -30,6 +30,7 @@ from datetime import UTC, datetime
 
 RESULTS_DIR = os.environ.get("CRUCIBLE_RESULTS_DIR", "/results")
 PROGRAM_PATH = os.environ.get("CRUCIBLE_PROGRAM_PATH", "/sandbox/program.py")
+DATASET_DIR = os.environ.get("CRUCIBLE_DATASET_DIR", "")
 DATASET_PATH = os.environ.get("CRUCIBLE_DATASET_PATH", "")
 RESULT_PATH = os.path.join(RESULTS_DIR, "result.json")
 MANIFEST_PATH = os.path.join(RESULTS_DIR, "manifest.json")
@@ -93,7 +94,8 @@ def main() -> int:
     # Minimal environment: the program sees only where to read the dataset and
     # where to write its result. No inherited host variables, no secrets.
     child_env = {
-        "CRUCIBLE_DATASET_PATH": DATASET_PATH,
+        "CRUCIBLE_DATASET_DIR": DATASET_DIR,  # every file of the bundle
+        "CRUCIBLE_DATASET_PATH": DATASET_PATH,  # the first (or only) file
         "CRUCIBLE_RESULT_PATH": RESULT_PATH,
         "PATH": "/usr/local/bin:/usr/bin:/bin",
         "HOME": "/tmp",

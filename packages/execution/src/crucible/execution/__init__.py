@@ -5,6 +5,7 @@ library only; the Docker SDK is an optional, lazily imported backend dependency
 and never touched by the protocol, fake executor, or parser.
 """
 
+from crucible.execution.bundle import DATA_MEDIA_TYPES, bundle_sha256, load_bundle
 from crucible.execution.docker_runner import DEFAULT_IMAGE, DockerExecutor
 from crucible.execution.errors import (
     ExecutorNotConfigured,
@@ -23,6 +24,8 @@ from crucible.execution.policy import Finding, Severity, scan_source
 from crucible.execution.ports import Executor
 from crucible.execution.protocol import (
     CONTAINMENT_EXITS,
+    MAX_BUNDLE_BYTES,
+    MAX_BUNDLE_FILES,
     ArtifactRef,
     DatasetInput,
     ExecutionLimits,
@@ -31,13 +34,17 @@ from crucible.execution.protocol import (
     ExecutionResult,
     ExitClass,
     ResourceUsage,
+    validate_bundle,
 )
 
 __all__ = [
     "ALLOWED_ARTIFACTS",
     "CONTAINMENT_EXITS",
+    "DATA_MEDIA_TYPES",
     "DEFAULT_IMAGE",
     "FAKE_IMAGE",
+    "MAX_BUNDLE_BYTES",
+    "MAX_BUNDLE_FILES",
     "ArtifactRef",
     "DatasetInput",
     "DockerExecutor",
@@ -56,8 +63,11 @@ __all__ = [
     "ResultParse",
     "SandboxError",
     "Severity",
+    "bundle_sha256",
     "collect_results",
+    "load_bundle",
     "ok_result",
     "parse_result_bytes",
     "scan_source",
+    "validate_bundle",
 ]
