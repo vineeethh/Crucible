@@ -11,11 +11,16 @@ CRUCIBLE_DATASET_PATH, write a JSON object with a `value` field to
 CRUCIBLE_RESULT_PATH. For grouped operations it also reports `ambiguous` when the
 top two groups tie, so the verifier can route a genuinely unclear answer to
 human review instead of picking arbitrarily.
+
+A plan's filter is applied once, straight after the dataset is read, so every
+operation sees only the matching rows.
 """
 
 from __future__ import annotations
 
-from crucible.agent.schemas import AnalysisPlan, Operation
+from textwrap import indent
+
+from crucible.agent.schemas import AnalysisPlan, Filter, Operation
 
 _HEADER = (
     "import json, os\n"
@@ -31,49 +36,120 @@ def _emit(body: str) -> str:
     )
 
 
+# Over zero rows these still have a true answer (0). Every other operation has
+# none, and must say so instead of reporting polars' empty sum of 0.
+_ZERO_WHEN_EMPTY = frozenset(
+    {Operation.COUNT, Operation.COUNT_DISTINCT, Operation.MISSING_COUNT, Operation.DEDUPE}
+)
+
+# The operator is the one plan string emitted as code rather than as a literal,
+# so it is looked up here instead of being copied from the plan.
+_COMPARISONS = {"==": "==", "!=": "!=", ">": ">", ">=": ">=", "<": "<", "<=": "<="}
+
+
 def generate_source(plan: AnalysisPlan) -> str:
+    body = _operation_body(plan)
+    if body is None:
+        # No supported template matched: emit a program that produces no value, so
+        # verification abstains rather than the agent inventing an answer.
+        return _emit("result = {'unsupported': True}\n")
+    if plan.filter is None:
+        return _emit(body)
+    if plan.operation not in _ZERO_WHEN_EMPTY:
+        empty = {
+            "value": None,
+            "operation": plan.operation.value,
+            "columns_used": _columns_used(plan, _own_columns(plan)),
+        }
+        body = f"if df.height == 0:\n    result = {empty!r}\nelse:\n" + indent(body, "    ")
+    return _emit(_filter_source(plan.filter) + body)
+
+
+def _own_columns(plan: AnalysisPlan) -> list[str]:
+    """The columns the operation itself reads, not counting the filter."""
     op = plan.operation
     col = plan.target_column
     group = plan.group_column
+    if op in (Operation.COUNT, Operation.DEDUPE):
+        return []
+    if op in (
+        Operation.MAX_BY_GROUP,
+        Operation.MIN_BY_GROUP,
+        Operation.GROUP_AGGREGATE,
+        Operation.RANK_TOP_N,
+    ):
+        return [c for c in (group, col) if c]
+    return [col] if col else []
+
+
+def _columns_used(plan: AnalysisPlan, own: list[str]) -> list[str]:
+    if plan.filter is None:
+        return own
+    return list(dict.fromkeys([*own, plan.filter.column]))
+
+
+def _filter_source(f: Filter) -> str:
+    """Source that narrows `df` to the matching rows. The column's type is only
+    known when the program runs: numeric columns compare as numbers (and reject
+    a value that is not a finite number), all others compare as exact text."""
+    compare = _COMPARISONS[f.op]
+    return (
+        f"if df.schema[{f.column!r}].is_numeric():\n"
+        "    try:\n"
+        f"        wanted = int({f.value!r})\n"
+        "    except ValueError:\n"
+        f"        wanted = float({f.value!r})\n"
+        "        if not abs(wanted) < float('inf'):\n"
+        "            raise ValueError('filter value for a numeric column is not a finite number')\n"
+        f"    df = df.filter(pl.col({f.column!r}) {compare} wanted)\n"
+        "else:\n"
+        f"    df = df.filter(pl.col({f.column!r}).cast(pl.Utf8) {compare} {f.value!r})\n"
+    )
+
+
+def _operation_body(plan: AnalysisPlan) -> str | None:
+    """Source that computes `result` from `df`, or None if no template fits."""
+    op = plan.operation
+    col = plan.target_column
+    group = plan.group_column
+    used = _columns_used(plan, _own_columns(plan))
 
     if op is Operation.SUM and col:
-        return _emit(
+        return (
             f"value = float(df[{col!r}].sum())\n"
-            f"result = {{'value': value, 'operation': 'sum', 'columns_used': [{col!r}]}}\n"
+            f"result = {{'value': value, 'operation': 'sum', 'columns_used': {used!r}}}\n"
         )
     if op is Operation.MEAN and col:
-        return _emit(
-            f"value = float(df[{col!r}].mean())\n"
-            f"result = {{'value': value, 'operation': 'mean', 'columns_used': [{col!r}]}}\n"
+        # Matching rows can all be missing the target, leaving no mean to report.
+        value = (
+            f"float(df[{col!r}].mean())"
+            if plan.filter is None
+            else f"None if df[{col!r}].mean() is None else float(df[{col!r}].mean())"
+        )
+        return (
+            f"value = {value}\n"
+            f"result = {{'value': value, 'operation': 'mean', 'columns_used': {used!r}}}\n"
         )
     if op is Operation.COUNT_DISTINCT and col:
-        return _emit(
+        return (
             f"value = int(df[{col!r}].n_unique())\n"
-            f"result = {{'value': value, 'operation': 'count_distinct', 'columns_used': [{col!r}]}}\n"
+            f"result = {{'value': value, 'operation': 'count_distinct', 'columns_used': {used!r}}}\n"
         )
     if op is Operation.MISSING_COUNT and col:
-        return _emit(
+        return (
             f"s = df[{col!r}]\n"
             "missing = int((s.is_null() | (s.cast(pl.Utf8, strict=False) == '')).sum())\n"
-            f"result = {{'value': missing, 'operation': 'missing_count', 'columns_used': [{col!r}]}}\n"
+            f"result = {{'value': missing, 'operation': 'missing_count', 'columns_used': {used!r}}}\n"
         )
     if op is Operation.COUNT:
-        if plan.filter is not None:
-            f = plan.filter
-            expr = _filter_expr(f.column, f.op, f.value)
-            return _emit(
-                f"value = int(df.filter({expr}).height)\n"
-                f"result = {{'value': value, 'operation': 'count', 'columns_used': [{f.column!r}]}}\n"
-            )
-        return _emit(
+        return (
             "value = int(df.height)\n"
-            "result = {'value': value, 'operation': 'count', 'columns_used': []}\n"
+            f"result = {{'value': value, 'operation': 'count', 'columns_used': {used!r}}}\n"
         )
     if op in (Operation.MAX_BY_GROUP, Operation.MIN_BY_GROUP) and group:
         descending = "True" if op is Operation.MAX_BY_GROUP else "False"
-        used = [group] + ([col] if col else [])
         agg = f"pl.col({col!r}).sum()" if col else "pl.len()"
-        return _emit(
+        return (
             "g = (\n"
             f"    df.group_by({group!r})\n"
             f"    .agg({agg}.alias('m'))\n"
@@ -99,7 +175,7 @@ def generate_source(plan: AnalysisPlan) -> str:
             # aggregate, and avoids exact-match golds depending on float summation
             # noise (the result_set_match oracle compares values exactly).
             agg_expr = f"pl.col({col!r}).{reducer}().round(2).alias('value')"
-        return _emit(
+        return (
             "g = (\n"
             f"    df.group_by({group!r})\n"
             f"    .agg({agg_expr})\n"
@@ -113,17 +189,17 @@ def generate_source(plan: AnalysisPlan) -> str:
             "    'row_count': int(g.height),\n"
             f"    'columns': {[group, 'value']!r},\n"
             f"    'operation': {op.value!r},\n"
-            f"    'columns_used': {[group, col]!r},\n"
+            f"    'columns_used': {used!r},\n"
             "}\n"
         )
 
     if op is Operation.DEDUPE:
-        return _emit(
+        return (
             "duplicates = int(df.height - df.unique().height)\n"
             "result = {\n"
             "    'value': duplicates,\n"
             "    'operation': 'dedupe',\n"
-            "    'columns_used': [],\n"
+            f"    'columns_used': {used!r},\n"
             "}\n"
         )
 
@@ -134,7 +210,7 @@ def generate_source(plan: AnalysisPlan) -> str:
             if reducer == "count"
             else f"pl.col({col!r}).{reducer}().round(2).alias('value')"
         )
-        return _emit(
+        return (
             "g = (\n"
             f"    df.group_by({group!r})\n"
             f"    .agg({agg_expr})\n"
@@ -149,15 +225,8 @@ def generate_source(plan: AnalysisPlan) -> str:
             "    'row_count': int(g.height),\n"
             f"    'columns': {[group, 'value']!r},\n"
             f"    'operation': {op.value!r},\n"
-            f"    'columns_used': {[group, col]!r},\n"
+            f"    'columns_used': {used!r},\n"
             "}\n"
         )
 
-    # No supported template matched: emit a program that produces no value, so
-    # verification abstains rather than the agent inventing an answer.
-    return _emit("result = {'unsupported': True}\n")
-
-
-def _filter_expr(column: str, op: str, value: str) -> str:
-    # Compare as strings to avoid dtype surprises on uploaded data.
-    return f"pl.col({column!r}).cast(pl.Utf8, strict=False) {op} {value!r}"
+    return None
