@@ -172,7 +172,10 @@ class AnalysisPlan(BaseModel):
     def referenced_columns(self) -> list[str]:
         seen: list[str] = []
         for step in self.steps:
-            for col in step.referenced_columns:
+            # A filter column is referenced even if a model forgot to list it,
+            # so plan validation can reject one that does not exist.
+            filter_column = [step.filter.column] if step.filter else []
+            for col in [*step.referenced_columns, *filter_column]:
                 if col not in seen:
                     seen.append(col)
         return seen

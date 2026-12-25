@@ -25,7 +25,7 @@ Setup steps are in `docs/operations/local-development.md`, under "Run the whole 
 
 **Your folders:** `packages/agent` (except `models/openai_compat.py` and `models/registry.py`), `packages/execution`, `apps/worker`, `apps/web/app/runs`
 
-- [ ] **A1. Filters.** "Total shipping_cost where region is East" must give 7,535.24, not 33,132.21.
+- [x] **A1. Filters.** "Total shipping_cost where region is East" must give 7,535.24, not 33,132.21.
   - `models/codegen.py` ignores the filter for everything except counts.
   - It also compares numbers as text, so `quantity > 9` gives 1 instead of 112.
   - The planner prompt in `prompts.py` never tells a real model that filters exist. Add the field and an example.
