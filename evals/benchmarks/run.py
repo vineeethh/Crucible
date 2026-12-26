@@ -71,8 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reasoning-effort", help="e.g. 'none' to switch a local model's thinking off")
     p.add_argument(
         "--agent",
-        action="store_true",
-        help="messy only: run the real Crucible agent (plan, code, checks) instead of one prompt",
+        choices=("menu", "free"),
+        help="messy only: run the real Crucible agent instead of one prompt, with its fixed menu "
+        "of operations or with free-form plans",
     )
     p.add_argument("--reference", action="store_true", help="use the known-good solutions")
     p.add_argument("--limit", type=int, help="a random but fixed sample of this many questions")
@@ -120,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     stem = f"{args.benchmark}-{re.sub(r'[^A-Za-z0-9.]+', '-', model.name)}"
     if args.agent:
-        stem += "-agent"
+        stem += "-agent" if args.agent == "menu" else "-agent-free"
     log = out / f"{stem}.jsonl"
     if args.fresh:
         log.unlink(missing_ok=True)
@@ -157,7 +158,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.agent:
             from evals.benchmarks.agent_solver import solve_with_agent
 
-            return solve_with_agent(task, args.base_url, args.model, api_key, args.reasoning_effort)
+            return solve_with_agent(
+                task,
+                args.base_url,
+                args.model,
+                api_key,
+                args.reasoning_effort,
+                free_form=args.agent == "free",
+            )
         return solve(model, executor, task)
 
     todo = [t for t in tasks if t.id not in done]

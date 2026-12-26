@@ -25,10 +25,16 @@ _MIN_PHRASE = 4
 
 
 def describe_error(
-    stderr: str, *, source: str, columns: Iterable[str], contents: Sequence[bytes] = ()
+    stderr: str,
+    *,
+    source: str,
+    columns: Iterable[str],
+    contents: Sequence[bytes] = (),
+    skip_lines: int = 0,
 ) -> str:
     """The exception, the failing source line, and nothing from the data.
-    Empty if stderr holds no traceback."""
+    Empty if stderr holds no traceback. `skip_lines` is the number of platform
+    lines in front of `source` in the program that ran."""
     lines = stderr.strip().splitlines()
     start = next((i for i in range(len(lines) - 1, -1, -1) if _EXCEPTION.match(lines[i])), None)
     if start is None:
@@ -47,11 +53,12 @@ def describe_error(
     parts = re.split(r"([:,;]\s+)", rest)
     message = name + sep + "".join(_hide_phrase(p, source, known, contents) for p in parts)
 
-    frames = _FRAME.findall("\n".join(lines[:start]))
+    found = [int(n) - skip_lines for n in _FRAME.findall("\n".join(lines[:start]))]
+    frames = [n for n in found if n > 0]  # the model's own lines, not the platform's
     where = ""
     source_lines = source.splitlines()
-    if frames and 0 < int(frames[-1]) <= len(source_lines):
-        n = int(frames[-1])
+    if frames and frames[-1] <= len(source_lines):
+        n = frames[-1]
         where = f"\nat line {n}: {source_lines[n - 1].strip()[:200]}"
     return message[:_MAX_CHARS] + where
 

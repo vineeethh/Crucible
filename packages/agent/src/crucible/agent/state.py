@@ -65,6 +65,10 @@ class ColumnView(BaseModel):
     # Leading cell values, aligned by row within a file. Raw untrusted data:
     # empty unless the caller opted in to sample rows.
     samples: list[str] = Field(default_factory=list)
+    # How the values are written, with their content masked (value_notes.py), and
+    # the same kind of note about the whole file. Shown to free-form models only.
+    note: str = ""
+    file_note: str = ""
 
 
 class FileManifest(BaseModel):

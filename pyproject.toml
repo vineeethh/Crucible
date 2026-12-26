@@ -81,6 +81,7 @@ ignore = ["E501"]  # line length handled by formatter
 "evals/references/**" = ["T20"]  # reference calculators intentionally print
 "scripts/**" = ["T20"]  # operator CLIs print their results
 "evals/benchmarks/**" = ["T20", "RUF001"]  # CLIs that print; the rupee sign is intended
+"packages/agent/src/crucible/agent/toolkit.py" = ["E402", "I", "UP"]  # text put in front of sandbox programs
 "**/cli.py" = ["T20"]  # the evaluation CLI prints its report summary
 
 # ---------------------------------------------------------------- mypy
@@ -103,7 +104,7 @@ mypy_path = [
 ]
 explicit_package_bases = true
 namespace_packages = true
-exclude = ["alembic"]
+exclude = ["alembic", "agent/toolkit\\.py$"]  # the toolkit runs in the sandbox, against pandas
 
 [[tool.mypy.overrides]]
 module = ["arq.*", "boto3.*", "botocore.*", "docker.*", "yaml.*"]

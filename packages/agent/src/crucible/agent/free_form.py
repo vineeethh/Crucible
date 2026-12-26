@@ -1,0 +1,197 @@
+"""Free-form analysis: the model plans in words and writes any program it needs.
+
+The fixed menu in schemas.Operation is easy to check but refuses every question
+that needs two steps. Here the plan is a list of plain-language steps and the
+program is unrestricted (the sandbox is the boundary, as before). What the menu
+gave up in checking is replaced by `check_result`: chiefly, a program may not
+silently lose values it failed to read.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from itertools import groupby
+from pathlib import Path
+from typing import Any
+
+from crucible.agent.schemas import AnalysisPlan, AnswerKind, Operation, PlanStep
+from crucible.agent.state import ColumnView, FileManifest
+
+PROMPT_VERSION = "free-form@1"
+TOOLKIT = Path(__file__).with_name("toolkit.py").read_text(encoding="utf-8")
+TOOLKIT_LINES = TOOLKIT.count("\n")
+
+
+def program_source(code: str) -> str:
+    """The program that runs: the cleaning toolkit, then the model's code."""
+    return TOOLKIT + code
+
+
+_PLANNER = """You plan the analysis of tabular data files. Another step writes the code.
+
+You see how values are written, not the values: in a format such as `₹9,999.9`, 9 stands for \
+digits, A for capitals and a for small letters. Never use a format as if it were a value. The notes were computed from the whole file.
+
+Think about what the question needs, including the cleaning it depends on: repeated rows if the \
+question mentions them, labels spelled several ways, text that holds numbers or dates, missing \
+values, codes that stand for "unknown", and keys that must match between files.
+
+Decline when the files cannot answer: the thing asked about is not recorded in any column, or the \
+question fits two or more columns with different meanings and nothing says which. Do not \
+substitute a similar column. Do not decline because the data is messy or needs several steps.
+
+Reply with one JSON object and nothing else:
+  "decline": null, or one sentence saying why the files cannot answer
+  "steps": the steps, each a short sentence naming the exact columns
+  "columns": the exact names of the columns used
+  "order_matters": true only if the answer legitimately depends on the order of the rows, \
+including a random split or a model trained on rows in order"""
+
+_CODER = """You write the Python program that carries out a plan on data files.
+
+These helpers are already defined; use them instead of your own parsing:
+  load(name=None)     a file as a DataFrame. Cells are trimmed, missing cells (also N/A, -) are \
+NaN. A column is numeric only if all its values are plain numbers; everything else is text.
+  number(col)         text to numbers: "₹1,200.50", "1,234.5 kWh", "85%", "(300)"
+  date(col)           text to dates, also when formats are mixed
+  yes_no(col)         Yes/Y/TRUE/1 and No/N/FALSE/0 to 1.0 and 0.0
+  tidy(col)           one spelling per label; use before grouping, nunique or picking a top label
+  match(col, "x")     True where a label equals "x", ignoring case and spaces
+  is_in(col, other)   True where a key also occurs in another column
+  join(left, right, left_on, right_on, how="inner")
+  answer(value, columns=["a", "b"])   give the final answer and stop
+  decline(reason)     stop, because the data cannot give an answer
+pandas is imported as pd and numpy as np. Nothing else may be read or written.
+
+Rules:
+- Values a helper cannot read become NaN and are counted, and an answer with unread values is \
+rejected. If the format notes show a form the helper does not cover (such as `9/9` or `9 of 9`), \
+convert that form yourself first, with the string methods of the column.
+- Never use errors="coerce" or a broad try/except to get past values you did not expect.
+- Drop repeated rows with drop_duplicates() straight after load() if the plan says so.
+- A format such as `Aa` or `9/9` is a description. Never compare a column with it.
+- Codes for "unknown" must be removed before computing.
+- Do not round unless asked. Finish by calling answer() exactly once."""
+
+_CODE_REPLY = """
+
+Reply with one JSON object and nothing else:
+  "source": the complete Python program, as one string, without the helpers
+  "explanation": one short sentence on what it computes"""
+
+
+def describe_files(profile: Sequence[ColumnView]) -> str:
+    parts = []
+    for file, group in groupby(profile, key=lambda c: c.file):
+        columns = list(group)
+        first = columns[0]
+        title = (
+            f'File "{file}", opened with load("{file}")' if file else "The file, opened with load()"
+        )
+        if first.file_note:
+            title += f" ({first.file_note})"
+        lines = [title + ":"]
+        for c in columns:
+            kind = "text" if c.dtype.lower().startswith(("str", "utf")) else c.dtype
+            lines.append(f"- {c.name}: {kind}" + (f"; {c.note}" if c.note else ""))
+        parts.append("\n".join(lines))
+    return "\n\n".join(parts)
+
+
+def _task(question: str, profile: Sequence[ColumnView]) -> str:
+    return f"\n\n{describe_files(profile)}\n\nQuestion: {question}"
+
+
+def render_planner(question: str, profile: Sequence[ColumnView]) -> str:
+    return _PLANNER + _task(question, profile)
+
+
+def _plan_text(plan: AnalysisPlan) -> str:
+    return "\n".join(f"{i}. {step}" for i, step in enumerate(plan.approach, 1))
+
+
+def render_coder(plan: AnalysisPlan, profile: Sequence[ColumnView]) -> str:
+    return f"{_CODER}{_task(plan.question, profile)}\n\nPlan:\n{_plan_text(plan)}{_CODE_REPLY}"
+
+
+def render_repair(
+    plan: AnalysisPlan, profile: Sequence[ColumnView], prior_code: str, error: str
+) -> str:
+    return (
+        f"{_CODER}{_task(plan.question, profile)}\n\nPlan:\n{_plan_text(plan)}\n\n"
+        f"This program did not work:\n{prior_code}\n\nProblem:\n{error}\n\n"
+        "Fix the cause. Do not hide the problem by dropping or ignoring values, unless they "
+        f"really carry no information.{_CODE_REPLY}"
+    )
+
+
+def plan_from_reply(data: dict[str, Any], question: str) -> AnalysisPlan:
+    """The reply as an AnalysisPlan with one CUSTOM step. Raises ValueError if it
+    does not have the agreed shape."""
+    decline = data.get("decline")
+    if decline:
+        return AnalysisPlan(
+            steps=[PlanStep(operation=Operation.ABSTAIN)],
+            answer_kind=AnswerKind.ABSTAIN,
+            rationale=str(decline)[:500],
+            question=question,
+        )
+    steps, columns = data.get("steps"), data.get("columns") or []
+    if not isinstance(steps, list) or not steps or not isinstance(columns, list):
+        raise ValueError("the plan needs a list of steps and a list of columns")
+    return AnalysisPlan(
+        steps=[PlanStep(operation=Operation.CUSTOM, referenced_columns=[str(c) for c in columns])],
+        answer_kind=AnswerKind.VALUE,
+        rationale="; ".join(str(s) for s in steps)[:1000],
+        approach=[str(s)[:400] for s in steps[:12]],
+        order_matters=data.get("order_matters") is True,
+        question=question,
+    )
+
+
+def check_result(
+    result: dict[str, object], manifest: Sequence[FileManifest]
+) -> tuple[list[str], list[str]]:
+    """`(faults, doubts)`. A fault must be fixed or the answer is withheld. A
+    doubt is worth one more look, but may turn out to be how things are."""
+    faults: list[str] = []
+    doubts: list[str] = []
+    losses = result.get("data_loss")
+    for loss in losses if isinstance(losses, list) else []:
+        if isinstance(loss, dict):
+            raw = loss.get("shapes")
+            shapes = ", ".join(f"`{s}`" for s in raw) if isinstance(raw, list) else "unknown"
+            faults.append(
+                f"{loss.get('lost')} of {loss.get('of')} values in {loss.get('column')!r} could not "
+                f"be read and were dropped; they are written as {shapes}. Convert that form "
+                "explicitly. Only if it carries no information, pass ignore=[<the form>] to the "
+                "helper"
+            )
+    missed = result.get("no_match")
+    for column in missed if isinstance(missed, list) else []:
+        doubts.append(
+            f"a label looked for in {column!r} matched no row; check the wording and column"
+        )
+    joined, sizes = result.get("joined_rows"), [f.row_count for f in manifest]
+    if isinstance(joined, int) and sizes:
+        if joined == 0:
+            faults.append("the join matched no rows; check which columns link the files")
+        elif joined > max(sizes):
+            doubts.append(
+                f"the join gave {joined} rows, more than the largest file ({max(sizes)}); "
+                "a key may repeat"
+            )
+    if result.get("value") == 0 and result.get("value") is not False:
+        doubts.append(
+            "the answer is 0; check that each condition can match how the values are written"
+        )
+    if _has_no_number(result.get("value")):
+        faults.append("the answer is empty or not a finite number")
+    return faults, doubts
+
+
+def _has_no_number(value: object) -> bool:
+    if isinstance(value, float):
+        return not math.isfinite(value)
+    return value is None or value == ""

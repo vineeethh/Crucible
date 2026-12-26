@@ -17,6 +17,7 @@ from collections.abc import Sequence
 import polars as pl
 
 from crucible.agent.state import ColumnView, FileManifest
+from crucible.agent.value_notes import describe_extremes, describe_text
 from crucible.execution import DatasetInput
 
 _PARQUET = "application/vnd.apache.parquet"
@@ -30,6 +31,27 @@ def read_frame(data: bytes, media_type: str) -> pl.DataFrame:
     if media_type == _PARQUET:
         return pl.read_parquet(io.BytesIO(data))
     return pl.read_csv(io.BytesIO(data), infer_schema_length=10_000)
+
+
+def _notes(f: DatasetInput, frame: pl.DataFrame) -> tuple[dict[str, str], str]:
+    """Masked notes per column, and one about the file."""
+    text = frame
+    if f.media_type != _PARQUET:
+        text = pl.read_csv(io.BytesIO(f.content or b""), infer_schema=False)
+    notes = {}
+    for name in frame.columns:
+        parts = [describe_text(text[name])] if text[name].dtype == pl.String else []
+        if frame[name].dtype.is_numeric():
+            parts.append(describe_extremes(frame[name]))
+        notes[name] = "; ".join(filter(None, parts))
+    file_note = f"{frame.height} rows"
+    try:
+        repeats = text.height - text.unique().height
+    except pl.exceptions.PolarsError:  # e.g. nested Parquet columns
+        repeats = 0
+    if repeats:
+        file_note += f", {repeats} of them exact repeats of another row"
+    return notes, file_note
 
 
 def _column(frame: pl.DataFrame, name: str, file: str, sample_rows: int) -> ColumnView:
@@ -74,11 +96,17 @@ def build_manifest(files: Sequence[DatasetInput], *, sample_rows: int = 0) -> li
             frame = read_frame(f.content, f.media_type)
         except Exception as exc:
             raise ValueError(f"{f.safe_name}: could not be read ({type(exc).__name__})") from exc
+        notes, file_note = _notes(f, frame)
         manifest.append(
             FileManifest(
                 file=f.safe_name,
                 row_count=frame.height,
-                columns=[_column(frame, c, f.safe_name, sample_rows) for c in frame.columns],
+                columns=[
+                    _column(frame, c, f.safe_name, sample_rows).model_copy(
+                        update={"note": notes[c], "file_note": file_note}
+                    )
+                    for c in frame.columns
+                ],
             )
         )
     return manifest

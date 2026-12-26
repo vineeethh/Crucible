@@ -33,6 +33,7 @@ class Operation(StrEnum):
     GROUP_AGGREGATE = "group_aggregate"
     DEDUPE = "dedupe"  # count of exact-duplicate rows over the whole dataset
     RANK_TOP_N = "rank_top_n"  # top-N rows by a group's reduced value
+    CUSTOM = "custom"  # free-form: the plan is `AnalysisPlan.approach`, in words
     ABSTAIN = "abstain"  # the model's honest "I cannot answer this over this data"
 
 
@@ -48,6 +49,7 @@ class AnswerKind(StrEnum):
     NUMERIC_SCALAR = "numeric_scalar"
     INTEGER_SCALAR = "integer_scalar"
     CATEGORICAL_SCALAR = "categorical_scalar"
+    VALUE = "value"  # free-form: a number, a label, a list or named values
     TABLE = "table"  # a multi-row result (evals/metric-contract.md's Table type)
     ABSTAIN = "abstain"
 
@@ -116,6 +118,11 @@ class AnalysisPlan(BaseModel):
     answer_kind: AnswerKind
     rationale: str = ""
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    # Free-form plans only (Operation.CUSTOM): the steps in words, the question
+    # they answer, and whether row order is a legitimate input.
+    approach: list[str] = Field(default_factory=list)
+    question: str = ""
+    order_matters: bool = False
 
     @model_validator(mode="before")
     @classmethod

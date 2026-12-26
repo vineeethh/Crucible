@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from crucible.agent import policy, prompts
+from crucible.agent import free_form, policy, prompts
 from crucible.agent.cache import compute_cache_key, config_signature, question_sha256
 from crucible.agent.manifest import build_manifest
 from crucible.agent.metamorphic import run_challenges
@@ -26,7 +26,9 @@ from crucible.agent.ports import (
 from crucible.agent.provenance import build_answer, output_guard
 from crucible.agent.repair_errors import describe_error
 from crucible.agent.schemas import (
+    AnalysisPlan,
     Answer,
+    Operation,
     Provenance,
     VerificationDecision,
     VerificationVector,
@@ -90,6 +92,13 @@ class AgentNodes:
     async def _attempt(self, state: AgentState, attempt: AttemptRecord) -> None:
         await self.ctx.persistence.append_attempt(state.run_id, state.organization_id, attempt)
 
+    @staticmethod
+    def _program(plan: AnalysisPlan | None, code: str) -> ExecutionProgram:
+        """What actually runs: free-form code has the cleaning toolkit in front."""
+        if plan is not None and plan.operation is Operation.CUSTOM:
+            code = free_form.program_source(code)
+        return ExecutionProgram(code)
+
     # -------------------------------------------------------------------- nodes
     async def validate(self, state: AgentState) -> NodeResult:
         if not state.question.strip():
@@ -118,10 +127,13 @@ class AgentNodes:
         if several:
             state.dataset_sha256 = bundle_sha256(files)
             state.profile = [c for f in state.manifest for c in f.columns]
-        elif state.manifest and self.ctx.profile_sample_rows > 0:
-            samples = {c.name: c.samples for c in state.manifest[0].columns}
+        elif state.manifest:
+            seen = {c.name: c for c in state.manifest[0].columns}
             state.profile = [
-                c.model_copy(update={"samples": samples.get(c.name, [])}) for c in state.profile
+                c.model_copy(update=seen[c.name].model_dump(include={"samples", "note", "file_note"}))
+                if c.name in seen
+                else c
+                for c in state.profile
             ]
         if not state.profile:
             return self._abstain(state, "the dataset has no readable schema")
@@ -251,7 +263,7 @@ class AgentNodes:
                 return NodeResult(Node.CODE)
             return self._abstain(state, f"coder returned invalid structured output: {exc}")
         state.code_source = code.source
-        state.code_sha256 = ExecutionProgram(code.source).sha256
+        state.code_sha256 = self._program(state.plan, code.source).sha256
         await self._attempt(
             state,
             AttemptRecord(
@@ -271,7 +283,7 @@ class AgentNodes:
         request = ExecutionRequest(
             run_id=state.run_id,
             attempt_id=str(state.repair_count + 1),
-            program=ExecutionProgram(state.code_source),
+            program=self._program(state.plan, state.code_source),
             dataset=self.ctx.files[0],
             extra_files=self.ctx.extra_files,
             limits=self.ctx.limits,
@@ -290,6 +302,9 @@ class AgentNodes:
                 source=state.code_source,
                 columns=[c.name for c in state.profile],
                 contents=[f.content for f in self.ctx.files if f.content],
+                skip_lines=free_form.TOOLKIT_LINES
+                if state.plan is not None and state.plan.operation is Operation.CUSTOM
+                else 0,
             )
             if not result.ok
             else "",
@@ -352,6 +367,11 @@ class AgentNodes:
         assert state.code_source is not None and state.last_execution is not None
         ev = state.last_execution
 
+        if (ev.result or {}).get("declined") is not None:
+            return NodeResult(Node.VERIFY)  # no answer to challenge
+        if state.plan is not None and state.plan.order_matters:
+            return NodeResult(Node.VERIFY)  # shuffling would change a correct answer
+
         if (ev.result or {}).get("ambiguous"):
             # A genuine tie (e.g. two regions with equal totals) has more than
             # one equally correct answer, and the program's own tie-break
@@ -366,7 +386,7 @@ class AgentNodes:
                 executor=self.ctx.executor,
                 run_id=state.run_id,
                 attempt_id=str(state.repair_count + 1),
-                program=ExecutionProgram(state.code_source),
+                program=self._program(state.plan, state.code_source),
                 dataset=self.ctx.files[0],
                 extra_files=self.ctx.extra_files,
                 limits=self.ctx.limits,
@@ -413,7 +433,7 @@ class AgentNodes:
             return self._abstain(state, f"repair returned invalid structured output: {exc}")
         state.repair_count += 1
         state.code_source = repaired.source
-        state.code_sha256 = ExecutionProgram(repaired.source).sha256
+        state.code_sha256 = self._program(state.plan, repaired.source).sha256
         await self._attempt(
             state,
             AttemptRecord(
@@ -433,6 +453,8 @@ class AgentNodes:
         assert state.plan is not None and state.last_execution is not None
         ev = state.last_execution
         result = ev.result or {}
+        if result.get("declined") is not None:
+            return self._abstain(state, f"the data cannot answer this: {result['declined']}")
         known = {c.name for c in state.profile}
 
         vector = VerificationVector(
@@ -491,7 +513,16 @@ class AgentNodes:
         plausibility_violations = policy.check_plausibility(
             state.plan, result, state.profile, row_count
         )
-        exploded, suspicious = policy.check_output_shape(state.plan, result, state.manifest)
+        limitations: list[str] = []
+        if state.plan.operation is Operation.CUSTOM:
+            exploded, doubts = free_form.check_result(result, state.manifest)
+            suspicious: list[str] = []
+            if state.revision_count == 0:
+                exploded += doubts  # worth one more look
+            else:
+                limitations = doubts  # looked again and stayed: report it
+        else:
+            exploded, suspicious = policy.check_output_shape(state.plan, result, state.manifest)
         plausibility_violations += exploded
         if suspicious:
             vector.ambiguous = True
@@ -511,6 +542,7 @@ class AgentNodes:
 
         vector.reasons.extend(semantic_reasons)
         vector.reasons.extend(computational_reasons)
+        vector.reasons.extend(limitations)
 
         vector.decision = policy.decide(vector)
         state.verification = vector
@@ -605,7 +637,7 @@ class AgentNodes:
         except ValueError as exc:
             return self._abstain(state, f"revision coder returned invalid structured output: {exc}")
         state.code_source = repaired.source
-        state.code_sha256 = ExecutionProgram(repaired.source).sha256
+        state.code_sha256 = self._program(state.plan, repaired.source).sha256
         await self._attempt(
             state,
             AttemptRecord(

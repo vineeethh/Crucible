@@ -26,7 +26,7 @@ uv run python -m evals.benchmarks.run ds1000 --reference --workers 4
 uv run python -m evals.benchmarks.run messy --model qwen3.5:4b --reasoning-effort none
 
 # the real Crucible agent on the same questions
-uv run python -m evals.benchmarks.run messy --model qwen3.5:4b --reasoning-effort none --agent
+uv run python -m evals.benchmarks.run messy --model qwen3.5:4b --reasoning-effort none --agent free
 ```
 
 `--openrouter` uses the `OPENROUTER_*` values in `.env`. For another provider pass `--base-url` and put the key in `OPENAI_API_KEY`.

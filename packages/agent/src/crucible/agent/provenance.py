@@ -8,6 +8,8 @@ prose never says more than the number.
 
 from __future__ import annotations
 
+import json
+
 from crucible.agent.schemas import AnalysisPlan, Answer, AnswerKind, Operation, Provenance
 
 MAX_TEXT = 2000
@@ -59,6 +61,9 @@ def build_answer(
             text = (
                 f"Grouped by {by_columns}, producing {row_count} rows across columns: {col_list}."
             )
+    elif plan.operation is Operation.CUSTOM:
+        shown = value if isinstance(value, str | int | float) else json.dumps(value, default=str)
+        text = f"The answer, computed from {columns}, is {shown}."
     elif plan.operation is Operation.DEDUPE:
         text = f"There are {value} exact-duplicate rows in the dataset."
     elif plan.answer_kind in (AnswerKind.NUMERIC_SCALAR, AnswerKind.INTEGER_SCALAR):

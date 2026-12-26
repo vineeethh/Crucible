@@ -39,7 +39,13 @@ class _WithReasoningEffort(httpx.AsyncHTTPTransport):
 
 
 def solve_with_agent(
-    task: Task, base_url: str, model_name: str, api_key: str | None, reasoning_effort: str | None
+    task: Task,
+    base_url: str,
+    model_name: str,
+    api_key: str | None,
+    reasoning_effort: str | None,
+    *,
+    free_form: bool,
 ) -> Record:
     first, *rest = task.files
     manifest = build_manifest([first])[0]
@@ -53,6 +59,7 @@ def solve_with_agent(
         api_key=api_key,
         model=model_name,
         timeout_seconds=300,
+        free_form=free_form,
         transport=_WithReasoningEffort(reasoning_effort) if reasoning_effort else None,
     )
     record = Record(id=task.id, outcome="model_error", tags=list(task.tags))

@@ -22,11 +22,11 @@ from typing import Any
 
 import httpx
 
-from crucible.agent import prompts
+from crucible.agent import free_form, prompts
 from crucible.agent.errors import ModelNotConfigured, ModelUnavailable
 from crucible.agent.models import registry
 from crucible.agent.ports import ModelRole, ModelUsage
-from crucible.agent.schemas import AnalysisPlan, GeneratedCode
+from crucible.agent.schemas import AnalysisPlan, GeneratedCode, Operation
 from crucible.agent.state import ColumnView
 
 _DEFAULT_TIMEOUT_SECONDS = 30.0
@@ -67,6 +67,7 @@ class OpenAICompatModel:
         provider: str = "openai-compatible",
         temperature: float = 0.0,
         reasoning: bool | None = None,
+        free_form: bool = False,
         timeout_seconds: float = _DEFAULT_TIMEOUT_SECONDS,
         max_attempts: int = _DEFAULT_MAX_ATTEMPTS,
         backoff_base_seconds: float = _DEFAULT_BACKOFF_BASE_SECONDS,
@@ -80,6 +81,8 @@ class OpenAICompatModel:
         self._temperature = temperature
         # OpenRouter's switch for thinking; None sends nothing, for other providers.
         self._reasoning = reasoning
+        # Plan in words and write any program, instead of picking from the menu.
+        self._free_form = free_form
         self._timeout_seconds = timeout_seconds
         self._max_attempts = max_attempts
         self._backoff_base_seconds = backoff_base_seconds
@@ -96,7 +99,9 @@ class OpenAICompatModel:
         cfg = {
             "provider": self._provider,
             "model_id": self._model or "unconfigured",
-            "prompt_version": prompts.PLANNER_PROMPT_VERSION,
+            "prompt_version": free_form.PROMPT_VERSION
+            if self._free_form
+            else prompts.PLANNER_PROMPT_VERSION,
             "policy_version": "static@1",
             "params": {"temperature": self._temperature}
             | ({} if self._reasoning is None else {"reasoning": self._reasoning}),
@@ -108,20 +113,30 @@ class OpenAICompatModel:
     async def plan(
         self, *, question: str, profile: list[ColumnView]
     ) -> tuple[AnalysisPlan, ModelUsage]:
+        if self._free_form:
+            content, usage = await self._complete(free_form.render_planner(question, profile))
+            return free_form.plan_from_reply(_loads(content), question), usage
         content, usage = await self._complete(prompts.render_planner(question, profile))
         return parse_plan(content), usage
 
     async def code(
         self, *, plan: AnalysisPlan, profile: list[ColumnView]
     ) -> tuple[GeneratedCode, ModelUsage]:
-        prompt = prompts.render_coder(plan.model_dump_json(), profile)
+        if plan.operation is Operation.CUSTOM:
+            prompt = free_form.render_coder(plan, profile)
+        else:
+            prompt = prompts.render_coder(plan.model_dump_json(), profile)
         content, usage = await self._complete(prompt)
         return parse_code(content), usage
 
     async def repair(
         self, *, plan: AnalysisPlan, profile: list[ColumnView], prior_code: str, error: str
     ) -> tuple[GeneratedCode, ModelUsage]:
-        content, usage = await self._complete(prompts.render_repair(prior_code, error))
+        if plan.operation is Operation.CUSTOM:
+            prompt = free_form.render_repair(plan, profile, prior_code, error)
+        else:
+            prompt = prompts.render_repair(prior_code, error)
+        content, usage = await self._complete(prompt)
         return parse_code(content), usage
 
     # ------------------------------------------------------------------- HTTP
