@@ -34,6 +34,9 @@ def _same(got: object, want: str) -> bool:
 
 
 def _grade(result: dict[str, object], labels: dict[str, str]) -> bool | str:
+    named = result.get("answer")
+    if isinstance(named, dict):  # how the agent returns several values
+        result = named
     if ABSTAIN in result:
         return ABSTAIN
     return all(name in result and _same(result[name], want) for name, want in labels.items())
@@ -65,6 +68,9 @@ def load() -> list[Task]:
             Task(
                 id=f"dabench-{q['id']}",
                 prompt=prompt,
+                question=f"{q['question']}\n\nConstraints: {q['constraints']}\n\n"
+                f"Give the answer as a dict. {contract}\n"
+                "scipy and scikit-learn are also installed.",
                 wrap=lambda code: code,
                 grade=lambda result, want=labels[q["id"]]: _grade(result, want),
                 files=files,

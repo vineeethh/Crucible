@@ -12,7 +12,7 @@ import json
 import time
 
 import httpx
-from evals.benchmarks.harness import ABSTAIN, Record, Task, make_executor
+from evals.benchmarks.harness import ABSTAIN, IMAGE, LIMITS, Record, Task, make_executor
 
 from crucible.agent import DatasetView, OpenAICompatModel, build_manifest, run_to_completion
 from crucible.execution import DEFAULT_IMAGE, ExecutionLimits
@@ -48,7 +48,10 @@ def solve_with_agent(
     free_form: bool,
 ) -> Record:
     first, *rest = task.files
-    manifest = build_manifest([first])[0]
+    try:
+        manifest = build_manifest([first])[0]
+    except ValueError as exc:  # the product refuses such an upload
+        return Record(task.id, "abstained", tags=list(task.tags), detail=str(exc))
     # As after an upload: one file, so no per-file fields on its columns.
     profile = [
         c.model_copy(update={"file": None, "file_row_count": None, "null_ratio": None})
@@ -68,8 +71,11 @@ def solve_with_agent(
         trace = asyncio.run(
             run_to_completion(
                 model=model,
-                executor=make_executor(DEFAULT_IMAGE),
-                limits=ExecutionLimits(wall_seconds=25),
+                # DABench needs scipy and scikit-learn, which the product image lacks.
+                executor=make_executor(IMAGE if task.id.startswith("dabench") else DEFAULT_IMAGE),
+                limits=LIMITS
+                if task.id.startswith("dabench")
+                else ExecutionLimits(wall_seconds=25),
                 question=task.question,
                 dataset=DatasetView(
                     version_id="bench",

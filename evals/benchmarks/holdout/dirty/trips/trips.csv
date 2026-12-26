@@ -1,0 +1,121 @@
+trip,driver,duration,distance,rating
+1,Meena Iyer,1h 17m,45400 m,4.2 stars
+2,Vikram  Das,3h 32m,58.5 km,4.8 stars
+3,Vikram Das ,3h 39m,21400 m,2.2 stars
+4,Vikram  Das,16m,44000 m,2.4 stars
+5,Asha Rao,3h 44m,21600 m,4.4 stars
+6,MEENA IYER,2h 24m,58.9 km,4.7 stars
+7,Vikram Das,25m,38.8 km,3.5 stars
+8,Vikram  Das,2h 48m,21300 m,3.2 stars
+9,Meena  Iyer,1h 0m,33.7 km,3.2 stars
+10,Vikram Das ,3h 49m,48.3 km,2.9 stars
+11,Meena Iyer,58m,21.4 km,4.9 stars
+12,Meena Iyer,2h 24m,51100 m,4.5 stars
+13,Meena Iyer,3h 35m,15.9 km,4.8 stars
+14,MEENA IYER,3h 16m,46.8 km,2.9 stars
+15,Asha  Rao,3h 21m,13800 m,not rated
+16,Vikram Das ,1h 49m,46.0 km,4.1 stars
+17,MEENA IYER,3h 9m,32600 m,4.9 stars
+18,Vikram  Das,2h 1m,18.8 km,2.8 stars
+19,Meena Iyer,3h 56m,3.3 km,3.3 stars
+20,ASHA RAO,3h 3m,36.6 km,3.7 stars
+21,Asha Rao,2h 6m,12.9 km,3.2 stars
+22,Meena Iyer,48m,26200 m,4.6 stars
+23,Asha Rao,2h 39m,14300 m,2.9 stars
+24,Vikram Das,3h 21m,48.3 km,2.4 stars
+25,Meena Iyer,1h 49m,19.8 km,4.7 stars
+26,ASHA RAO,3h 52m,44.2 km,3.8 stars
+27,Vikram Das ,1h 23m,46800 m,4.9 stars
+28,MEENA IYER,1h 43m,6.0 km,2.2 stars
+29,Meena Iyer,2h 13m,53.1 km,3.8 stars
+30,ASHA RAO,1h 42m,14500 m,4.0 stars
+31,Vikram Das,2h 47m,36100 m,4.3 stars
+32,Vikram Das,1h 54m,14.2 km,3.2 stars
+33,Asha Rao,2h 50m,21000 m,4.4 stars
+34,MEENA IYER,1h 13m,17.3 km,3.4 stars
+35,Meena Iyer,1h 11m,11.0 km,3.1 stars
+36,Meena  Iyer,40m,51.0 km,2.1 stars
+37,Vikram Das,1h 21m,9.9 km,5.0 stars
+38,ASHA RAO,3h 38m,49.7 km,2.9 stars
+39,Vikram  Das,16m,33300 m,2.9 stars
+40,Meena Iyer,2h 19m,43700 m,2.5 stars
+41,ASHA RAO,1h 40m,30.6 km,4.7 stars
+42,Vikram Das ,3h 17m,19700 m,3.8 stars
+43,Meena Iyer ,39m,39900 m,3.8 stars
+44,Vikram Das ,3h 22m,58.2 km,3.7 stars
+45,Vikram  Das,3h 14m,24.2 km,2.3 stars
+46,Vikram Das,1h 12m,5.0 km,3.8 stars
+47,Asha Rao,28m,25.5 km,4.6 stars
+48,Asha Rao ,2h 24m,26.4 km,3.7 stars
+49,Meena  Iyer,42m,20.9 km,3.3 stars
+50,Vikram  Das,2h 32m,17.6 km,
+51,Meena Iyer ,44m,29.3 km,3.1 stars
+52,VIKRAM DAS,2h 24m,27.3 km,5.0 stars
+53,Asha Rao,1h 24m,58.3 km,3.7 stars
+54,Meena Iyer,1h 10m,57400 m,3.1 stars
+55,Meena Iyer ,25m,22300 m,3.5 stars
+56,Vikram  Das,44m,37.3 km,2.4 stars
+57,VIKRAM DAS,2h 6m,47.8 km,2.2 stars
+58,ASHA RAO,1h 26m,28.7 km,3.0 stars
+59,Vikram Das ,2h 52m,11.8 km,
+60,VIKRAM DAS,3h 35m,33.7 km,4.2 stars
+61,Meena Iyer,3h 0m,1500 m,4.2 stars
+62,Asha  Rao,2h 39m,30.7 km,5.0 stars
+63,Asha  Rao,2h 56m,58.8 km,2.8 stars
+64,Asha Rao,3h 29m,14.5 km,4.9 stars
+65,Meena Iyer ,3h 46m,38.6 km,3.7 stars
+66,ASHA RAO,2h 25m,20900 m,3.2 stars
+67,Asha  Rao,21m,32.4 km,4.2 stars
+68,MEENA IYER,2h 54m,18300 m,3.4 stars
+69,Asha Rao ,3h 23m,55.8 km,4.4 stars
+70,Asha Rao,3h 45m,48200 m,4.9 stars
+71,Vikram Das,1h 51m,49300 m,
+72,Vikram  Das,2h 53m,33.9 km,4.3 stars
+73,Vikram Das ,3h 41m,42.7 km,4.4 stars
+74,Meena Iyer,1h 57m,32.9 km,4.1 stars
+75,Asha  Rao,47m,35.2 km,not rated
+76,MEENA IYER,2h 32m,53900 m,4.8 stars
+77,Vikram  Das,1h 55m,45.8 km,3.7 stars
+78,Vikram  Das,3h 12m,37800 m,3.4 stars
+79,Meena Iyer,2h 7m,26200 m,4.0 stars
+80,Vikram Das ,11m,29800 m,3.6 stars
+81,Asha Rao ,2h 54m,31.4 km,3.6 stars
+82,Vikram Das,3h 36m,30.0 km,2.9 stars
+83,Meena Iyer,2h 38m,46.5 km,
+84,Meena Iyer ,1h 47m,15.2 km,
+85,Meena Iyer ,1h 53m,15.2 km,3.0 stars
+86,Meena Iyer,41m,16600 m,3.1 stars
+87,Vikram  Das,2h 42m,50.0 km,4.5 stars
+88,MEENA IYER,2h 42m,12.9 km,4.3 stars
+89,Asha  Rao,2h 35m,24400 m,2.8 stars
+90,Meena Iyer ,1h 55m,39.1 km,4.8 stars
+91,Vikram Das,43m,43.3 km,4.7 stars
+92,Meena Iyer ,3h 51m,48.8 km,3.4 stars
+93,Meena Iyer,2h 27m,12.5 km,not rated
+94,Meena Iyer,34m,1.6 km,3.0 stars
+95,Asha Rao,1h 38m,15100 m,3.6 stars
+96,Meena Iyer,3h 47m,38.1 km,4.6 stars
+97,Meena  Iyer,7m,13200 m,2.3 stars
+98,Asha  Rao,1h 25m,14.6 km,2.2 stars
+99,Meena Iyer ,3h 40m,24.7 km,3.2 stars
+100,Meena  Iyer,2h 43m,35.0 km,4.4 stars
+101,Vikram  Das,3h 15m,29.4 km,4.5 stars
+102,Meena Iyer,2h 52m,57.5 km,3.0 stars
+103,Asha Rao ,2h 31m,22.6 km,4.7 stars
+104,Meena Iyer,1h 47m,0.9 km,2.9 stars
+105,Meena Iyer ,1h 50m,14.5 km,2.4 stars
+106,Asha Rao,3h 36m,54.7 km,4.9 stars
+107,Vikram Das,3h 27m,19000 m,3.2 stars
+108,VIKRAM DAS,2h 33m,49.5 km,4.0 stars
+109,Meena Iyer,3h 43m,40.3 km,not rated
+110,Meena  Iyer,2h 49m,15600 m,2.3 stars
+111,Asha Rao,2h 44m,55.8 km,4.8 stars
+112,ASHA RAO,1h 35m,41300 m,4.2 stars
+113,Meena Iyer ,3h 32m,12.0 km,3.7 stars
+114,ASHA RAO,3h 27m,31.7 km,3.9 stars
+115,ASHA RAO,3h 7m,43900 m,2.9 stars
+116,Asha Rao,2h 28m,2500 m,4.7 stars
+117,Asha Rao ,18m,13.8 km,3.9 stars
+118,Meena Iyer ,1h 31m,36600 m,3.0 stars
+119,Vikram Das,1h 45m,38500 m,3.3 stars
+120,Meena Iyer ,2h 5m,34.4 km,4.8 stars

@@ -41,7 +41,7 @@ from evals.benchmarks.harness import (
     summarize,
 )
 
-BENCHMARKS = ("ds1000", "dabench", "messy", "messy-clean")
+BENCHMARKS = ("ds1000", "dabench", "messy", "messy-clean", "holdout")
 
 
 def load(name: str) -> list[Task]:
@@ -53,6 +53,10 @@ def load(name: str) -> list[Task]:
         from evals.benchmarks import dabench
 
         return dabench.load()
+    if name == "holdout":
+        from evals.benchmarks import holdout
+
+        return holdout.load()
     from evals.benchmarks import messy
 
     return messy.load("clean" if name == "messy-clean" else "dirty")
@@ -72,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--agent",
         choices=("menu", "free"),
-        help="messy only: run the real Crucible agent instead of one prompt, with its fixed menu "
+        help="run the real Crucible agent instead of one prompt, with its fixed menu "
         "of operations or with free-form plans",
     )
     p.add_argument("--reference", action="store_true", help="use the known-good solutions")
@@ -95,8 +99,8 @@ def main(argv: list[str] | None = None) -> int:
             args.reasoning_effort = args.reasoning_effort or "none"
     if bool(args.model) == args.reference:
         p.error("give either --model or --reference")
-    if args.agent and (args.reference or not args.benchmark.startswith("messy")):
-        p.error("--agent needs --model and a messy benchmark")
+    if args.agent and (args.reference or args.benchmark == "ds1000"):
+        p.error("--agent needs --model and a benchmark with data files")
 
     tasks = load(args.benchmark)
     if args.reference:

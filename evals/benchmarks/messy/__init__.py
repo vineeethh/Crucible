@@ -6,6 +6,7 @@ from clean to dirty is what the mess costs a model.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from evals.benchmarks.harness import ABSTAIN, Task
@@ -33,18 +34,27 @@ def same_answer(got: object, want: object) -> bool:
     return abs(value - want) <= max(0.01, 1e-6 * abs(want))
 
 
-def grade(case: Case, result: dict[str, object]) -> bool | str:
+def grade(
+    case: Case,
+    result: dict[str, object],
+    gold: Mapping[str, Callable[[], object]] = GOLD,
+) -> bool | str:
     if case.expect == "abstain":
         return ABSTAIN in result  # declining is the right answer here
     if ABSTAIN in result:
         return ABSTAIN
-    return "answer" in result and same_answer(result["answer"], GOLD[case.id]())
+    return "answer" in result and same_answer(result["answer"], gold[case.id]())
 
 
-def load(version: str) -> list[Task]:
+def load(
+    version: str,
+    cases: Sequence[Case] = CASES,
+    gold: Mapping[str, Callable[[], object]] = GOLD,
+    root: Path = HERE,
+) -> list[Task]:
     tasks = []
-    for case in CASES:
-        files = load_bundle(HERE / version / case.dataset)
+    for case in cases:
+        files = load_bundle(root / version / case.dataset)
         prompt, columns = program_prompt(case.question, CONTRACT, files)
         tasks.append(
             Task(
@@ -52,7 +62,7 @@ def load(version: str) -> list[Task]:
                 prompt=prompt,
                 question=case.question,
                 wrap=lambda code: code,
-                grade=lambda result, case=case: grade(case, result),
+                grade=lambda result, case=case: grade(case, result, gold),
                 files=files,
                 columns=columns,
                 tags=case.faults,

@@ -1,0 +1,141 @@
+resp,age,apps,income_band,home_district,work_district
+1,39 yrs,Maps,25k-50k,Nashik,Pune
+2,38 yrs,"Camera, email, Maps",50k-75k,Nashik,Nashik
+3,56 years,camera / Email / music,50k-75k,Nashik,Pune
+4,70 years,"Maps, music",75k-100k,Nashik,Nashik
+5,22 yrs,"email, music",50k-75k,Pune,Nashik
+6,41,Camera,0k-25k,Nashik,Nashik
+7,43 yrs,"camera, maps, music",75k-100k,Nashik,Nashik
+8,48 yrs,camera;maps;music,0k-25k,Nashik,Nashik
+9,70 yrs,camera,50k-75k,Nashik,Nashik
+10,66 yrs,"maps, Music",0k-25k,Pune,Pune
+11,21 years,"Email, Maps",75k-100k,Pune,Nashik
+12,62 years,"camera, email, Music",0k-25k,Pune,Nashik
+13,52,Camera / Email,0k-25k,Nashik,Pune
+14,21 yrs,Camera / email,0k-25k,Pune,Nashik
+15,35 years,Email;Maps,0k-25k,Pune,Pune
+16,65 yrs,Camera / email / Maps,0k-25k,Pune,Nashik
+17,63 years,email,25k-50k,Pune,Pune
+18,24 yrs,Email,0k-25k,Pune,Nashik
+19,42 yrs,Email / Music,0k-25k,Pune,Nashik
+20,51 yrs,email / Maps / Music,75k-100k,Pune,Nashik
+21,46,"camera, email, Maps",0k-25k,Pune,Pune
+22,64 yrs,Email / Maps,25k-50k,Nashik,Pune
+23,53 yrs,Camera;maps,50k-75k,Nashik,Nashik
+24,18 years,camera,0k-25k,Nashik,Nashik
+25,45 yrs,"Email, Maps, Music",50k-75k,Pune,Pune
+26,36 yrs,"camera, Email, Music",25k-50k,Pune,Nashik
+27,64 years,"maps, music",50k-75k,Pune,Pune
+28,44 years,music,25k-50k,Nashik,Nashik
+29,69,email / maps,50k-75k,Nashik,Pune
+30,58 years,camera;email;Maps,75k-100k,Pune,Pune
+31,62 yrs,Email / maps,50k-75k,Pune,Nashik
+32,51,Maps,0k-25k,Nashik,Nashik
+33,65,Camera,0k-25k,Pune,Nashik
+34,33 yrs,camera / maps,50k-75k,Pune,Pune
+35,58 years,maps,75k-100k,Nashik,Pune
+36,32,"Camera, Maps, music",50k-75k,Nashik,Nashik
+37,23 years,"camera, email, Maps",50k-75k,Nashik,Nashik
+38,46 yrs,Camera;Maps;Music,50k-75k,Nashik,Nashik
+39,70,Maps / music,50k-75k,Nashik,Pune
+40,21 yrs,Maps,0k-25k,Nashik,Nashik
+41,53,Camera;email;Music,25k-50k,Pune,Nashik
+42,64,camera / Email / Music,25k-50k,Nashik,Nashik
+43,18 yrs,"email, Maps, Music",50k-75k,Nashik,Nashik
+44,30 years,Camera,50k-75k,Nashik,Nashik
+45,34 yrs,Camera / maps / Music,50k-75k,Pune,Nashik
+46,67,Maps,0k-25k,Nashik,Nashik
+47,52 years,Maps,25k-50k,Nashik,Pune
+48,18 yrs,Email / Maps / music,50k-75k,Nashik,Pune
+49,37,"Camera, Email",50k-75k,Pune,Pune
+50,53,maps / Music,75k-100k,Nashik,Pune
+51,22,Camera;Maps,25k-50k,Nashik,Pune
+52,19 yrs,"Maps, music",0k-25k,Nashik,Nashik
+53,57 yrs,Maps,75k-100k,Pune,Pune
+54,45,Camera;email,0k-25k,Nashik,Nashik
+55,23 years,"camera, Email, Maps",25k-50k,Pune,Nashik
+56,40 years,Camera,0k-25k,Pune,Pune
+57,52 years,Email,50k-75k,Pune,Pune
+58,27 years,Email / Maps,50k-75k,Nashik,Nashik
+59,65 years,camera / Music,75k-100k,Pune,Pune
+60,40 years,"Camera, email, maps",50k-75k,Nashik,Pune
+61,34 years,camera;maps,50k-75k,Nashik,Pune
+62,65 yrs,Email,50k-75k,Nashik,Pune
+63,53 yrs,Camera / email / maps,25k-50k,Pune,Nashik
+64,48 years,"email, maps, music",25k-50k,Nashik,Pune
+65,27,email,25k-50k,Pune,Pune
+66,63,"maps, Music",0k-25k,Nashik,Pune
+67,66 yrs,camera;Maps;music,0k-25k,Nashik,Nashik
+68,70 years,"Email, Maps",75k-100k,Nashik,Nashik
+69,39 years,camera / music,75k-100k,Nashik,Pune
+70,18 years,camera,75k-100k,Nashik,Nashik
+71,27,Camera / Email,50k-75k,Pune,Pune
+72,46 years,Camera,50k-75k,Nashik,Nashik
+73,33 years,"camera, maps, Music",75k-100k,Pune,Pune
+74,35,Camera,50k-75k,Pune,Pune
+75,21,"Maps, Music",50k-75k,Pune,Pune
+76,59 yrs,"Camera, maps",0k-25k,Nashik,Pune
+77,60,maps;music,25k-50k,Nashik,Pune
+78,29 yrs,camera / Maps / Music,25k-50k,Nashik,Nashik
+79,56,maps;music,50k-75k,Pune,Nashik
+80,21 yrs,camera,50k-75k,Pune,Nashik
+81,25 yrs,"Email, Maps",50k-75k,Pune,Nashik
+82,52 yrs,Maps / music,0k-25k,Pune,Pune
+83,65 yrs,email,75k-100k,Pune,Pune
+84,20,camera;maps;music,75k-100k,Nashik,Pune
+85,64 years,email;maps,0k-25k,Nashik,Nashik
+86,70,Camera,50k-75k,Nashik,Pune
+87,23 yrs,Camera,50k-75k,Nashik,Nashik
+88,65 yrs,"Camera, maps",25k-50k,Nashik,Nashik
+89,55,"Camera, Music",25k-50k,Pune,Pune
+90,49 years,camera / maps / music,25k-50k,Pune,Pune
+91,31,Email;maps;music,75k-100k,Nashik,Nashik
+92,68 years,"email, Maps, Music",75k-100k,Pune,Nashik
+93,70,camera;Music,75k-100k,Nashik,Nashik
+94,55 years,"camera, Email, Maps",75k-100k,Nashik,Pune
+95,57 yrs,"email, maps, Music",75k-100k,Nashik,Nashik
+96,34,Email;music,0k-25k,Pune,Pune
+97,36,"email, Maps, music",0k-25k,Nashik,Pune
+98,63,Camera / Email / maps,25k-50k,Pune,Nashik
+99,57 yrs,email,0k-25k,Pune,Nashik
+100,41,Camera / email,50k-75k,Pune,Nashik
+101,23 years,Music,50k-75k,Nashik,Nashik
+102,36,"email, Maps",0k-25k,Nashik,Nashik
+103,20 yrs,music,25k-50k,Pune,Pune
+104,68 years,Camera;email;maps,50k-75k,Pune,Pune
+105,54 years,"email, maps",0k-25k,Pune,Pune
+106,26,Camera / email / maps,75k-100k,Nashik,Nashik
+107,61 yrs,music,50k-75k,Pune,Nashik
+108,23 yrs,Camera,25k-50k,Pune,Pune
+109,35,camera / email,50k-75k,Nashik,Pune
+110,46 years,Email,0k-25k,Nashik,Nashik
+111,47,Email,0k-25k,Pune,Nashik
+112,24,email / Maps,25k-50k,Nashik,Pune
+113,67 years,"maps, music",25k-50k,Nashik,Pune
+114,65 yrs,Camera / Music,50k-75k,Pune,Nashik
+115,53 years,email / Maps / Music,25k-50k,Pune,Nashik
+116,50,maps,25k-50k,Nashik,Nashik
+117,69,email;Maps,25k-50k,Nashik,Pune
+118,51 years,maps,25k-50k,Nashik,Nashik
+119,43 yrs,email,50k-75k,Pune,Pune
+120,66,camera;email;Maps,50k-75k,Pune,Nashik
+121,41 yrs,"Camera, Email, Maps",0k-25k,Pune,Nashik
+122,45,"Camera, email",25k-50k,Nashik,Pune
+123,23,camera;Maps;Music,0k-25k,Pune,Pune
+124,37 years,Music,75k-100k,Nashik,Pune
+125,45 yrs,Email,50k-75k,Nashik,Nashik
+126,27,"camera, music",50k-75k,Pune,Pune
+127,50,camera,0k-25k,Pune,Pune
+128,59 yrs,Camera;Email;Maps,25k-50k,Pune,Pune
+129,59 years,Camera;email;Maps,75k-100k,Nashik,Nashik
+130,33,music,25k-50k,Pune,Pune
+131,67,"Email, music",0k-25k,Nashik,Nashik
+132,42,Email / maps / Music,75k-100k,Nashik,Nashik
+133,57,Camera / maps,50k-75k,Nashik,Nashik
+134,33,"camera, email, Maps",75k-100k,Nashik,Pune
+135,22,Email;Music,50k-75k,Pune,Nashik
+136,50 yrs,camera / music,50k-75k,Nashik,Pune
+137,63 yrs,camera;email,75k-100k,Pune,Pune
+138,40 yrs,maps,50k-75k,Pune,Nashik
+139,27 yrs,music,25k-50k,Nashik,Pune
+140,22 yrs,"camera, email, music",25k-50k,Pune,Nashik
