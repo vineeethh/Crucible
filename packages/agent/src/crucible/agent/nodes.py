@@ -70,6 +70,8 @@ class AgentContext:
     profile_sample_rows: int = 0
     # Leave single words readable in the format notes (value_notes.py).
     profile_words: bool = False
+    # Solve free-form questions a second time and compare the answers.
+    solve_twice: bool = False
 
     @property
     def files(self) -> tuple[DatasetInput, ...]:
@@ -596,6 +598,13 @@ class AgentNodes:
         vector.reasons.extend(computational_reasons)
         vector.reasons.extend(limitations)
 
+        if (
+            self.ctx.solve_twice
+            and self._free_form
+            and policy.decide(vector) is VerificationDecision.ANSWER
+        ):
+            await self._compare_solutions(state, vector)
+
         vector.decision = policy.decide(vector)
         state.verification = vector
         await self._attempt(
@@ -638,6 +647,66 @@ class AgentNodes:
         if vector.decision is VerificationDecision.REVIEW:
             return NodeResult(Node.HUMAN_REVIEW)
         return self._abstain(state, "verification did not meet the answer threshold")
+
+    async def _solve_again(self, state: AgentState) -> dict[str, object] | None:
+        """The result of a second solution, or None if it gave nothing usable."""
+        solve = getattr(self.ctx.model, "solve_directly", None)
+        if solve is None:
+            return None
+        try:
+            code, usage = await solve(question=state.question, profile=state.profile)
+        except ValueError:
+            return None
+        program = self._program(state.plan, code.source)
+        ran = await self.ctx.executor.execute(
+            ExecutionRequest(
+                run_id=state.run_id,
+                attempt_id=f"second-{state.revision_count}-{state.human_revision_count}",
+                program=program,
+                dataset=self.ctx.files[0],
+                extra_files=self.ctx.extra_files,
+                limits=self.ctx.limits,
+            )
+        )
+        await self._attempt(
+            state,
+            AttemptRecord(
+                kind="second_solution",
+                sequence_no=state.revision_count,
+                payload=self._with_route({"explanation": code.explanation}, usage),
+                model_provider=usage.provider,
+                model_id=usage.model_id,
+                cost_usd=usage.cost_usd,
+                source_sha256=program.sha256,
+                exit_class=ran.exit_class.value,
+            ),
+        )
+        if not ran.ok or ran.result is None:
+            return None
+        faults, _ = free_form.check_result(ran.result, state.manifest)
+        # A program that dropped values or gave nothing is no evidence either way.
+        return None if faults else ran.result
+
+    async def _compare_solutions(self, state: AgentState, vector: VerificationVector) -> None:
+        """Solve the question again without the plan; if the answers differ, a
+        person decides. The second answer never replaces the first: letting a
+        third solution pick between them was measured and chose worse
+        (evals/benchmarks/README.md). Agreement is evidence, not proof, since
+        one model can make the same mistake twice."""
+        assert state.last_execution is not None
+        first = state.last_execution.result or {}
+        second = await self._solve_again(state)
+        state.solutions = [first, second]
+        if second is None:
+            vector.reasons.append("no second solution was available to compare the answer with")
+        elif second.get("declined") is None and free_form.same_answer(
+            first.get("value"), second.get("value")
+        ):
+            vector.reasons.append("two separately written programs gave this answer")
+        else:
+            vector.ambiguous = True
+            state.detail = "two separately written programs disagree; a person must decide"
+            vector.reasons.append(state.detail)
 
     async def revise(self, state: AgentState) -> NodeResult:
         """Re-plan or repair using the accumulated critique

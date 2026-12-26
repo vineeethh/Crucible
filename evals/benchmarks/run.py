@@ -91,6 +91,11 @@ def main(argv: list[str] | None = None) -> int:
         "words readable, or that plus five sample rows. Default: masked for a free-form agent, "
         "and only names and types for one prompt",
     )
+    p.add_argument(
+        "--twice",
+        action="store_true",
+        help="let the free-form agent solve each question twice and compare the answers",
+    )
     p.add_argument("--reference", action="store_true", help="use the known-good solutions")
     p.add_argument("--limit", type=int, help="a random but fixed sample of this many questions")
     p.add_argument("--workers", type=int, default=1)
@@ -113,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
         p.error("give either --model or --reference")
     if args.show and (args.reference or args.benchmark == "ds1000"):
         p.error("--show needs --model and a benchmark with data files")
+    if args.twice and args.agent != "free":
+        p.error("--twice needs --agent free")
     if args.agent and (args.reference or args.benchmark == "ds1000"):
         p.error("--agent needs --model and a benchmark with data files")
 
@@ -145,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     stem = f"{args.benchmark}-{re.sub(r'[^A-Za-z0-9.]+', '-', model.name)}"
     if args.agent:
         stem += "-agent" if args.agent == "menu" else f"-agent-free-{args.show or 'masked'}"
+        stem += "-twice" if args.twice else ""
     elif args.show:
         stem += f"-one-prompt-{args.show}"
     log = out / f"{stem}.jsonl"
@@ -191,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.reasoning_effort,
                 free_form=args.agent == "free",
                 show=args.show or "masked",
+                solve_twice=args.twice,
             )
         return solve(model, executor, task)
 

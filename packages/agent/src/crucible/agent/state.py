@@ -128,6 +128,10 @@ class AgentState(BaseModel):
     # datasets (Node.CHALLENGE), gathered before verify() decides.
     challenge_results: list[ChallengeOutcome] = Field(default_factory=list)
 
+    # The result of each separately written solution, in the order written, when
+    # they were compared; a reviewer needs to see what the choice is between.
+    solutions: list[dict[str, object] | None] = Field(default_factory=list)
+
     verification: VerificationVector | None = None
     review_decision: str | None = None  # "approve" | "reject" | "revise" once a reviewer acts
     review_feedback: str | None = None  # free text a reviewer supplies with "revise"

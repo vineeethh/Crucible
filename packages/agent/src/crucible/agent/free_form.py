@@ -140,6 +140,14 @@ def render_repair(
     )
 
 
+def render_direct(question: str, profile: Sequence[ColumnView]) -> str:
+    """Solve the question without the first solution's plan or program."""
+    return (
+        f"{_CODER}{_task(question, profile)}\n\n"
+        f"Work out the steps yourself, then write the program.{_CODE_REPLY}"
+    )
+
+
 def plan_from_reply(data: dict[str, Any], question: str) -> AnalysisPlan:
     """The reply as an AnalysisPlan with one CUSTOM step. Raises ValueError if it
     does not have the agreed shape."""
@@ -235,6 +243,40 @@ def draws_rows(source: str) -> bool:
     """True if the program splits or samples rows. A seed fixes which positions
     are drawn, so reordering the rows changes a correct answer."""
     return _RANDOM.search(source) is not None
+
+
+def same_answer(a: object, b: object) -> bool:
+    """Whether two programs mean the same answer. Names given to values, letter
+    case and the number of decimals shown are style, not substance."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        if set(a) == set(b):
+            return all(same_answer(a[k], b[k]) for k in a)
+        return same_answer(list(a.values()), list(b.values()))
+    if isinstance(a, dict) and len(a) == 1:
+        return same_answer(next(iter(a.values())), b)
+    if isinstance(b, dict) and len(b) == 1:
+        return same_answer(a, next(iter(b.values())))
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and (
+            all(map(same_answer, a, b))
+            or all(map(same_answer, sorted(a, key=repr), sorted(b, key=repr)))
+        )
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, int | float) and isinstance(b, int | float):
+        places = min(_decimals(a), _decimals(b))
+        rounding = 0.5 * 10**-places if places else 0.0
+        return abs(a - b) <= max(rounding, 1e-6 * abs(b)) + 1e-12
+    if isinstance(a, str) and isinstance(b, str):
+        return a.split() == b.split() or a.casefold().split() == b.casefold().split()
+    return a == b
+
+
+def _decimals(value: float) -> int:
+    text = repr(float(value))
+    if "e" in text or float(value).is_integer():
+        return 0
+    return len(text.partition(".")[2])
 
 
 def _has_no_number(value: object) -> bool:

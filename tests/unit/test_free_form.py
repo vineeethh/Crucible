@@ -244,3 +244,81 @@ def test_declining_over_unread_values_is_reported_as_unread() -> None:
     faults, _ = free_form.check_result({"declined": "bad dates", "data_loss": [loss]}, [])
     assert len(faults) == 1
     assert "day_first" in faults[0]
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "same"),
+    [
+        (0.2134, 0.21, True),
+        (39.21, 39.22, False),
+        (18, 18.4, False),
+        ({"r": 0.21}, 0.21, True),
+        ({"x": 1, "y": 2}, {"y": 2, "x": 3}, False),
+        ("Blue ", "blue", True),
+        (["a", "b"], ["b", "a"], True),
+        (True, 1, False),
+    ],
+)
+def test_same_answer(a: object, b: object, same: bool) -> None:
+    assert free_form.same_answer(a, b) is same
+    assert free_form.same_answer(b, a) is same
+
+
+class _Values:
+    """Each program is a JSON result; running it returns that result."""
+
+    backend = "fake"
+    image_ref = "fake"
+
+    async def healthcheck(self) -> bool:
+        return True
+
+    async def execute(self, request: ExecutionRequest):  # type: ignore[no-untyped-def]
+        value = json.loads(request.program.source.removeprefix(free_form.TOOLKIT))
+        extra = {"declined": "no"} if value == "decline" else {"value": value}
+        result = {"operation": "custom", "columns_used": ["fee"], "data_loss": [], **extra}
+        return dataclasses.replace(exec_result(value=0), result=result)
+
+
+def _twice(*values: object):  # type: ignore[no-untyped-def]
+    replies = iter(
+        [{"steps": ["add"], "columns": ["fee"]}]
+        + [{"source": json.dumps(v), "explanation": "x"} for v in values]
+    )
+    seen: list[str] = []
+
+    def reply(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content)["messages"][0]["content"])
+        body = json.dumps(next(replies))
+        return httpx.Response(200, json={"choices": [{"message": {"content": body}}]})
+
+    trace = asyncio.run(
+        run_to_completion(
+            model=OpenAICompatModel(
+                base_url="http://t", model="m", free_form=True, transport=httpx.MockTransport(reply)
+            ),
+            executor=_Values(),
+            limits=ExecutionLimits(),
+            question="total fee?",
+            dataset=DatasetView(
+                "v", "k", "s", "text/csv", "v.csv", [ColumnView(name="fee", dtype="String")]
+            ),
+            dataset_bytes=CSV,
+            solve_twice=True,
+        )
+    )
+    return trace.state, seen
+
+
+@pytest.mark.parametrize(
+    ("values", "answer"),
+    [((5, 5), 5), ((5, 6), None), ((5, "decline"), None), ((5, None), 5)],
+)
+def test_solving_twice(values: tuple[object, ...], answer: object) -> None:
+    state, seen = _twice(*values)
+    assert (state.answer.value if state.answer else None) == answer
+    assert len(seen) == 3
+    assert "Plan:" not in seen[2]
+    assert len(state.solutions) == 2
+    if answer is None:
+        assert "a person must decide" in state.detail

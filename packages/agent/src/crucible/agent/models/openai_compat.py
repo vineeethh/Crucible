@@ -133,6 +133,13 @@ class OpenAICompatModel:
         content, usage = await self._complete(prompt)
         return parse_code(content), usage
 
+    async def solve_directly(
+        self, *, question: str, profile: list[ColumnView]
+    ) -> tuple[GeneratedCode, ModelUsage]:
+        """Another free-form solution, for comparison with the first."""
+        content, usage = await self._complete(free_form.render_direct(question, profile))
+        return parse_code(content), usage
+
     async def repair(
         self, *, plan: AnalysisPlan, profile: list[ColumnView], prior_code: str, error: str
     ) -> tuple[GeneratedCode, ModelUsage]:

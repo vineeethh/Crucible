@@ -47,6 +47,7 @@ def solve_with_agent(
     *,
     free_form: bool,
     show: str = "masked",
+    solve_twice: bool = False,
 ) -> Record:
     first, *rest = task.files
     try:
@@ -90,6 +91,7 @@ def solve_with_agent(
                 dataset_bytes=first.content or b"",
                 extra_files=tuple(rest),
                 profile_words=show != "masked",
+                solve_twice=solve_twice,
                 profile_sample_rows=5 if show == "samples" else 0,
             )
         )
@@ -104,6 +106,11 @@ def solve_with_agent(
     record.attempts = programs if state.code_source else 0
     record.programs = [state.code_source] if state.code_source else []
     record.detail = state.detail
+    for s in state.solutions:
+        declined = s is None or s.get("declined") is not None
+        record.solutions.append({ABSTAIN: True} if declined else {"answer": (s or {}).get("value")})
+    if solve_twice and state.answer is not None and state.verification is not None:
+        record.detail = "; ".join(state.verification.reasons)
     if state.answer is None:
         # Declined, or stopped for a person: either way no answer was given.
         result: dict[str, object] = {ABSTAIN: state.detail or "sent to human review"}

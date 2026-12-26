@@ -101,6 +101,7 @@ async def run_to_completion(
     extra_files: tuple[DatasetInput, ...] = (),
     profile_sample_rows: int = 0,
     profile_words: bool = False,
+    solve_twice: bool = False,
 ) -> EvalTrace:
     # `cache` defaults to None in evaluation: cached replays would corrupt the
     # latency/cost measurements a policy report depends on. Cache-behavior
@@ -117,6 +118,7 @@ async def run_to_completion(
         extra_files=extra_files,
         profile_sample_rows=profile_sample_rows,
         profile_words=profile_words,
+        solve_twice=solve_twice,
     )
     state = AgentState(
         run_id=f"eval-{uuid.uuid4().hex[:8]}",

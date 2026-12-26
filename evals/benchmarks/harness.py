@@ -69,6 +69,8 @@ class Record:
     attempts: int = 0
     tags: list[str] = field(default_factory=list)
     seconds: float = 0.0
+    # What each solution gave, when the agent solved the question twice.
+    solutions: list[object] = field(default_factory=list)
     tokens_in: int = 0
     tokens_out: int = 0
     detail: str = ""
