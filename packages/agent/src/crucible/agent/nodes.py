@@ -276,6 +276,7 @@ class AgentNodes:
         if plan.is_abstain:
             return self._abstain(state, plan.rationale or "the question is not supported")
 
+        plan = free_form.with_known_columns(plan, state.profile)
         known = {c.name for c in state.profile}
         if plan.operation is Operation.CUSTOM:
             known |= {c.strip() for c in known}  # load() trims column names
@@ -583,6 +584,9 @@ class AgentNodes:
         limitations: list[str] = []
         if state.plan.operation is Operation.CUSTOM:
             exploded, doubts = free_form.check_result(result, state.manifest)
+            missing = free_form.missing_names(result.get("value"), state.plan)
+            if missing and result.get("declined") is None:
+                doubts.append(f"the question asks for {', '.join(missing)}, not in the answer")
             suspicious: list[str] = []
             if state.revision_count == 0:
                 exploded += doubts  # worth one more look
@@ -765,6 +769,7 @@ class AgentNodes:
                 return self._abstain(
                     state, plan.rationale or "revision: the question is not supported"
                 )
+            plan = free_form.with_known_columns(plan, state.profile)
             known = {c.name for c in state.profile}
             missing = [c for c in plan.referenced_columns if c not in known]
             if missing:
@@ -845,6 +850,8 @@ class AgentNodes:
             executor_backend=ev.backend,
             image_ref=ev.image_ref,
         )
+        if state.plan.operation is Operation.CUSTOM:
+            result = {**result, "value": free_form.fit_names(result.get("value"), state.plan)}
         state.answer = build_answer(plan=state.plan, result=result, provenance=provenance)
         if self.ctx.file_notes:
             state.answer.limitations = " ".join([*self.ctx.file_notes, state.answer.limitations])

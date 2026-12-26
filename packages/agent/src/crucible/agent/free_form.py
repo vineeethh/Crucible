@@ -20,7 +20,7 @@ from crucible.agent.prompts import _samples_block
 from crucible.agent.schemas import AnalysisPlan, AnswerKind, Operation, PlanStep
 from crucible.agent.state import ColumnView, FileManifest
 
-PROMPT_VERSION = "free-form@3"
+PROMPT_VERSION = "free-form@4"
 TOOLKIT = Path(__file__).with_name("toolkit.py").read_text(encoding="utf-8")
 TOOLKIT_LINES = TOOLKIT.count("\n")
 
@@ -48,9 +48,12 @@ otherwise.
 Reply with one JSON object and nothing else:
   "decline": null, or one sentence saying why the files cannot answer
   "steps": the steps, each a short sentence naming the exact columns
-  "columns": the exact names of the columns used
+  "columns": the exact names of the columns read from the files, without the file name and without \
+columns the steps create
   "order_matters": true only if the answer legitimately depends on the order of the rows, \
-including a random split or a model trained on rows in order"""
+including a random split or a model trained on rows in order
+  "answer_names": if the question says under which names (keys) to give the result, those names \
+exactly as written; otherwise []"""
 
 _CODER = """You write the Python program that carries out a plan on data files.
 
@@ -122,7 +125,14 @@ def render_planner(question: str, profile: Sequence[ColumnView]) -> str:
 
 
 def _plan_text(plan: AnalysisPlan) -> str:
-    return "\n".join(f"{i}. {step}" for i, step in enumerate(plan.approach, 1))
+    text = "\n".join(f"{i}. {step}" for i, step in enumerate(plan.approach, 1))
+    if plan.answer_names:
+        keys = ", ".join(f'"{n}"' for n in plan.answer_names)
+        text += (
+            f"\n\nGive answer() a dict with exactly these keys: {keys}. Put each value directly "
+            "under its key, not inside another dict, rounded and written as the question says."
+        )
+    return text
 
 
 def render_coder(plan: AnalysisPlan, profile: Sequence[ColumnView]) -> str:
@@ -148,6 +158,63 @@ def render_direct(question: str, profile: Sequence[ColumnView]) -> str:
     )
 
 
+def with_known_columns(plan: AnalysisPlan, profile: Sequence[ColumnView]) -> AnalysisPlan:
+    """The plan with its column list reduced to columns that exist. A planner also
+    lists columns its steps will create, or writes "orders.customer"; neither
+    makes the plan wrong. If no listed column exists, the plan is returned as it
+    is, for the caller to refuse."""
+    if plan.operation is not Operation.CUSTOM:
+        return plan
+    known = {c.name for c in profile} | {c.name.strip() for c in profile}
+    qualified = {
+        f"{file}.{c.name.strip()}": c.name.strip()
+        for c in profile
+        if c.file
+        for file in (c.file, Path(c.file).stem)
+    }
+    found = [c if c in known else qualified.get(c) for c in plan.referenced_columns]
+    kept = list(dict.fromkeys(c for c in found if c is not None))
+    if not kept:
+        return plan
+    step = plan.steps[0].model_copy(update={"referenced_columns": kept})
+    return plan.model_copy(update={"steps": [step]})
+
+
+def _in_question(name: object, question: str) -> bool:
+    return (
+        isinstance(name, str)
+        and name.strip() != ""
+        and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", question) is not None
+    )
+
+
+def fit_names(value: object, plan: AnalysisPlan) -> object:
+    """The same answer under the names the question asked for: a bare value gets
+    its one name, and {"mean": {"value": 3}} becomes {"mean": 3} if the question
+    itself uses the word "value". Any other inner name may be a finding, such as
+    a group label, and stays. Values are never changed."""
+    names = plan.answer_names
+    if not names:
+        return value
+    if not isinstance(value, dict):
+        return {names[0]: value} if len(names) == 1 else value
+    if not set(names) <= set(value):
+        return value
+    fitted = dict(value)
+    for name in names:
+        inner = fitted[name]
+        if isinstance(inner, dict) and len(inner) == 1:
+            [(key, only)] = inner.items()
+            if _in_question(key, plan.question):
+                fitted[name] = only
+    return fitted
+
+
+def missing_names(value: object, plan: AnalysisPlan) -> list[str]:
+    fitted = fit_names(value, plan)
+    return [n for n in plan.answer_names if not isinstance(fitted, dict) or n not in fitted]
+
+
 def plan_from_reply(data: dict[str, Any], question: str) -> AnalysisPlan:
     """The reply as an AnalysisPlan with one CUSTOM step. Raises ValueError if it
     does not have the agreed shape."""
@@ -160,6 +227,8 @@ def plan_from_reply(data: dict[str, Any], question: str) -> AnalysisPlan:
             question=question,
         )
     steps, columns = data.get("steps"), data.get("columns") or []
+    names = data.get("answer_names")
+    named = [n for n in names if _in_question(n, question)] if isinstance(names, list) else []
     if not isinstance(steps, list) or not steps or not isinstance(columns, list):
         raise ValueError("the plan needs a list of steps and a list of columns")
     return AnalysisPlan(
@@ -168,6 +237,7 @@ def plan_from_reply(data: dict[str, Any], question: str) -> AnalysisPlan:
         rationale="; ".join(str(s) for s in steps)[:1000],
         approach=[str(s)[:400] for s in steps[:12]],
         order_matters=data.get("order_matters") is True,
+        answer_names=list(dict.fromkeys(named))[:50],
         question=question,
     )
 

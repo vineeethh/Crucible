@@ -90,6 +90,56 @@ def test_plan_reply() -> None:
         free_form.plan_from_reply({"columns": ["fee"]}, "q")
 
 
+def _named(names: list[str], question: str) -> AnalysisPlan:
+    return free_form.plan_from_reply(
+        {"steps": ["a"], "columns": [], "answer_names": names}, question
+    )
+
+
+ASK = 'Give the keys mean_fee and top_city, where @mean_fee[value] is "value", a number.'
+
+
+@pytest.mark.parametrize(
+    ("names", "value", "want"),
+    [
+        ([], 3, 3),
+        (["mean_fee"], 3, {"mean_fee": 3}),
+        (["mean_fee"], [1, 2], {"mean_fee": [1, 2]}),
+        (["mean_fee"], {"mean_fee": {"value": 3}}, {"mean_fee": 3}),
+        (["mean_fee"], {"mean_fee": {"Goa": 3}}, {"mean_fee": {"Goa": 3}}),  # a finding
+        (["mean_fee"], {"mean_fee": {"value": 3, "n": 2}}, {"mean_fee": {"value": 3, "n": 2}}),
+        (["mean_fee"], {"other": 3}, {"other": 3}),
+        (["mean_fee", "top_city"], 3, 3),
+        (["invented"], 3, 3),  # not a name the question uses
+    ],
+)
+def test_answers_take_the_names_the_question_gives(
+    names: list[str], value: object, want: object
+) -> None:
+    assert free_form.fit_names(value, _named(names, ASK)) == want
+
+
+def test_a_plan_may_list_columns_it_creates_or_name_their_file() -> None:
+    profile = build_manifest([FILE])[0].columns
+
+    def kept(*columns: str) -> list[str]:
+        reply = {"steps": ["a"], "columns": list(columns)}
+        plan = free_form.plan_from_reply(reply, "q")
+        return free_form.with_known_columns(plan, profile).referenced_columns
+
+    assert kept("fee", "Fee band") == ["fee"]
+    assert kept("v.fee", "v.csv.city", "fee") == ["fee", "city"]
+    assert kept("salary") == ["salary"]  # nothing real: still refused
+
+
+def test_missing_names_are_reported_and_names_reach_the_coder() -> None:
+    plan = _named(["mean_fee", "top_city"], ASK)
+    assert free_form.missing_names({"mean_fee": 1}, plan) == ["top_city"]
+    assert free_form.missing_names({"mean_fee": 1, "top_city": "Goa"}, plan) == []
+    assert 'exactly these keys: "mean_fee", "top_city"' in free_form.render_coder(plan, [])
+    assert "exactly these keys" not in free_form.render_coder(_named([], "q"), [])
+
+
 def test_lost_values_are_a_fault() -> None:
     manifest = build_manifest([FILE])
     loss = {"column": "fee", "lost": 3, "of": 9, "shapes": ["9/9"]}

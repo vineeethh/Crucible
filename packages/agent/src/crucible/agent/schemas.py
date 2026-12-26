@@ -123,6 +123,8 @@ class AnalysisPlan(BaseModel):
     approach: list[str] = Field(default_factory=list)
     question: str = ""
     order_matters: bool = False
+    # Names the question itself gives to the values it asks for.
+    answer_names: list[str] = Field(default_factory=list)
 
     @model_validator(mode="before")
     @classmethod

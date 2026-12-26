@@ -151,6 +151,31 @@ the median is 1.301.
 Shape mistakes still count as wrong, for both solvers. Counting them as right would
 give 87.5% for the agent and 83.7% for one prompt (dabench, sample rows).
 
+### Answer names (27 December 2026)
+
+The planner now lists the names the question gives to its values, the coder is
+told them, and `fit_names` corrects the wrapping of the answer, never a value. A
+plan may also list a column its steps create. The first rerun had fixed the
+shapes but lost as many answers elsewhere: four to that column check and two to
+forgotten rounding. Both were corrected and everything was run once more:
+
+| Solved by the agent | Words, before | Words, after | Samples, before | Samples, after |
+|---|---|---|---|---|
+| dabench (257) | 213 | 221 (86.0%) | 219 | 220 (85.6%) |
+| messy (27) | 27 | 26 | 27 | 27 |
+| holdout (24) | 21 | 21 | 22 | 23 |
+| holdout2 (30), European files included | 20 | 25 | 22 | 25 |
+
+With words, one prompt solves 206 of 257 on dabench (80.2%, p = 0.006), or 209 if its
+shape mistakes are forgiven (p = 0.02). With samples it solves 212 (p = 0.15), or 215
+(p = 0.38). The fixes were made after reading failures on these same questions,
+and only the agent was tuned, so this is not a fair win yet. That needs unseen questions.
+
+The dabench run with samples twice died part-way with `memory allocation of 64
+bytes failed` in the host process, at different questions. The cause is not known;
+reading the files over and over did not reproduce it. Results are saved per question,
+so running again without `--fresh` resumes. Check the exit code of long runs.
+
 ### European files
 
 `crucible.domain.standard_csv` rewrites files separated by ";", tabs or "|", and
