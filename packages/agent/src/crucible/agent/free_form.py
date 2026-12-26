@@ -10,15 +10,17 @@ silently lose values it failed to read.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
 from itertools import groupby
 from pathlib import Path
 from typing import Any
 
+from crucible.agent.prompts import _samples_block
 from crucible.agent.schemas import AnalysisPlan, AnswerKind, Operation, PlanStep
 from crucible.agent.state import ColumnView, FileManifest
 
-PROMPT_VERSION = "free-form@1"
+PROMPT_VERSION = "free-form@3"
 TOOLKIT = Path(__file__).with_name("toolkit.py").read_text(encoding="utf-8")
 TOOLKIT_LINES = TOOLKIT.count("\n")
 
@@ -31,7 +33,7 @@ def program_source(code: str) -> str:
 _PLANNER = """You plan the analysis of tabular data files. Another step writes the code.
 
 You see how values are written, not the values: in a format such as `₹9,999.9`, 9 stands for \
-digits, A for capitals and a for small letters. Never use a format as if it were a value. The notes were computed from the whole file.
+digits; A, a and Aa stand for hidden words, and any other word is shown as it is. Never use a format as if it were a value. The notes were computed from the whole file.
 
 Think about what the question needs, including the cleaning it depends on: repeated rows if the \
 question mentions them, labels spelled several ways, text that holds numbers or dates, missing \
@@ -39,7 +41,9 @@ values, codes that stand for "unknown", and keys that must match between files.
 
 Decline when the files cannot answer: the thing asked about is not recorded in any column, or the \
 question fits two or more columns with different meanings and nothing says which. Do not \
-substitute a similar column. Do not decline because the data is messy or needs several steps.
+substitute a similar column. Do not decline because the data is messy or needs several steps. If \
+the question says what to assume or how to define something, follow it, even if you would choose \
+otherwise.
 
 Reply with one JSON object and nothing else:
   "decline": null, or one sentence saying why the files cannot answer
@@ -53,8 +57,12 @@ _CODER = """You write the Python program that carries out a plan on data files.
 These helpers are already defined; use them instead of your own parsing:
   load(name=None)     a file as a DataFrame. Cells are trimmed, missing cells (also N/A, -) are \
 NaN. A column is numeric only if all its values are plain numbers; everything else is text.
-  number(col)         text to numbers: "₹1,200.50", "1,234.5 kWh", "85%", "(300)"
-  date(col)           text to dates, also when formats are mixed
+  number(col)         text to numbers: "₹1,200.50", "1,234.5 kWh", "85%"; "(300)" becomes -300
+  number(col, units={"kg": 1000, "g": 1, "": 1})   when a column mixes units: each value is \
+multiplied by the factor of its unit ("" is no unit)
+  duration(col)       "1h 20m", "90 min", "01:20" to minutes
+  date(col, day_first=None)   text to dates, also when formats are mixed; give day_first only if \
+it is known
   yes_no(col)         Yes/Y/TRUE/1 and No/N/FALSE/0 to 1.0 and 0.0
   tidy(col)           one spelling per label; use before grouping, nunique or picking a top label
   match(col, "x")     True where a label equals "x", ignoring case and spaces
@@ -69,9 +77,14 @@ Rules:
 rejected. If the format notes show a form the helper does not cover (such as `9/9` or `9 of 9`), \
 convert that form yourself first, with the string methods of the column.
 - Never use errors="coerce" or a broad try/except to get past values you did not expect.
-- Drop repeated rows with drop_duplicates() straight after load() if the plan says so.
+- Drop repeated rows, with drop_duplicates() straight after load(), only if the question says that \
+rows are repeated or duplicated. Otherwise keep them.
 - A format such as `Aa` or `9/9` is a description. Never compare a column with it.
 - Codes for "unknown" must be removed before computing.
+- Follow every method, filter, seed and rounding the question states, and add no cleaning step it \
+does not need.
+- If the question names the values to give, answer with a dict that has exactly those names, also \
+when there is only one.
 - Do not round unless asked. Finish by calling answer() exactly once."""
 
 _CODE_REPLY = """
@@ -94,8 +107,9 @@ def describe_files(profile: Sequence[ColumnView]) -> str:
         lines = [title + ":"]
         for c in columns:
             kind = "text" if c.dtype.lower().startswith(("str", "utf")) else c.dtype
-            lines.append(f"- {c.name}: {kind}" + (f"; {c.note}" if c.note else ""))
-        parts.append("\n".join(lines))
+            lines.append(f"- {c.name.strip()}: {kind}" + (f"; {c.note}" if c.note else ""))
+        samples = _samples_block(columns)
+        parts.append("\n".join(lines) + samples)
     return "\n\n".join(parts)
 
 
@@ -161,10 +175,23 @@ def check_result(
     for loss in losses if isinstance(losses, list) else []:
         if isinstance(loss, dict):
             raw = loss.get("shapes")
+            units = loss.get("units")
             shapes = ", ".join(f"`{s}`" for s in raw) if isinstance(raw, list) else "unknown"
             faults.append(
                 f"{loss.get('lost')} of {loss.get('of')} values in {loss.get('column')!r} could not "
-                f"be read and were dropped; they are written as {shapes}. Convert that form "
+                f"be read and were dropped; they are written as {shapes}. "
+                + (
+                    "The column mixes units; pass units={...} with a factor for each. "
+                    if units
+                    else ""
+                )
+                + (
+                    "Whether the day or the month comes first is not certain from this column; if "
+                    "another column or the question settles it, pass day_first=True or False. "
+                    if loss.get("order")
+                    else ""
+                )
+                + "Convert that form "
                 "explicitly. Only if it carries no information, pass ignore=[<the form>] to the "
                 "helper"
             )
@@ -186,9 +213,28 @@ def check_result(
         doubts.append(
             "the answer is 0; check that each condition can match how the values are written"
         )
-    if _has_no_number(result.get("value")):
+    value = result.get("value")
+    if isinstance(value, dict):
+        empty = [str(k) for k, v in value.items() if _has_no_number(v)]
+        if empty:
+            doubts.append(
+                f"no value was found for {', '.join(empty)}; missing cells may have reached a "
+                "function that does not skip them"
+            )
+    if result.get("declined") is None and _has_no_number(value):
         faults.append("the answer is empty or not a finite number")
     return faults, doubts
+
+
+_RANDOM = re.compile(
+    r"\b(?:train_test_split|random_state|default_rng|KFold)\b|\brandom\.|\.sample\("
+)
+
+
+def draws_rows(source: str) -> bool:
+    """True if the program splits or samples rows. A seed fixes which positions
+    are drawn, so reordering the rows changes a correct answer."""
+    return _RANDOM.search(source) is not None
 
 
 def _has_no_number(value: object) -> bool:

@@ -35,11 +35,15 @@ def shape_of(text):
     return text[:24]
 
 
-def _note_loss(name, lost, total):
+def _note_loss(name, lost, total, units=False, order=False):
     lost = [str(v) for v in lost]
     if lost:
         shapes = pd.Series([shape_of(v) for v in lost]).value_counts().index[:3]
         _loss[str(name)] = {"lost": len(lost), "of": int(total), "shapes": list(shapes)}
+        if units:
+            _loss[str(name)]["units"] = True
+        if order:
+            _loss[str(name)]["order"] = True
     else:
         _loss.pop(str(name), None)  # a later, better reading replaces an earlier one
 
@@ -76,6 +80,7 @@ def load(name=None):
         df = pd.read_csv(path, dtype=str, keep_default_na=False)
     except UnicodeDecodeError:
         df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="latin-1")
+    df.columns = df.columns.str.strip()
     for c in df.columns:
         col = df[c].str.strip()
         col = col.mask(is_missing(col))
@@ -95,7 +100,7 @@ _SCALES = {"k", "m", "mn", "mm", "b", "bn", "l", "lac", "lakh", "lakhs", "cr", "
 _SCALES |= {"thousand", "million", "billion"}
 
 
-def _parse_number(text):
+def _parse_number(text, scales=False):
     """(value, unit) or None. Refuses anything with two readings, e.g. "1,5"."""
     text = text.strip()
     negative = text.startswith("(") and text.endswith(")")
@@ -103,7 +108,7 @@ def _parse_number(text):
     if not m or (m[1] and m[3]):
         return None
     digits, suffix = m[4], (m[6] or "").casefold()
-    if ("," in digits and not _GROUPED.fullmatch(digits)) or suffix in _SCALES:
+    if ("," in digits and not _GROUPED.fullmatch(digits)) or (suffix in _SCALES and not scales):
         return None
     value = float(digits.replace(",", "") + (f"e{m[5]}" if m[5] else ""))
     if negative or (m[1] or m[3]) not in ("", "+"):
@@ -111,20 +116,62 @@ def _parse_number(text):
     return value, ((m[2] or "").casefold(), suffix)
 
 
-def number(s, ignore=()):
-    """Text to numbers: "₹1,200.50", "1,234.5 kWh", "85%", "(300)". A value it
+def number(s, units=None, ignore=()):
+    """Text to numbers: "₹1,200.50", "1,234.5 kWh", "85%", "(300)". `units` maps
+    each unit in a mixed column to a factor, with "" for no unit. A value it
     cannot read for certain becomes NaN and is reported. List a shape in
     `ignore` (as shown in the report) to accept losing it."""
     if pd.api.types.is_numeric_dtype(s):
         return s
     known = s[~is_missing(s)].astype(str)
     read = {v: _parse_number(v) for v in known.unique()}
-    units = [{r[1][i] for r in read.values() if r and r[1][i]} for i in (0, 1)]
-    if any(len(u) > 1 for u in units):  # two units: adding them up would be wrong
+    mixed = False
+    if units is not None:
+        factors = {_key(k): f for k, f in units.items()}
+        for v in read:
+            r = _parse_number(v, scales=True)
+            factor = factors.get(r[1][1] or r[1][0]) if r else None
+            read[v] = None if factor is None else (r[0] * factor, r[1])
+    else:
+        found = [{r[1][i] for r in read.values() if r and r[1][i]} for i in (0, 1)]
+        mixed = any(len(u) > 1 for u in found)
+    if mixed:  # two units: adding them up would be wrong
         read = {v: r if r and not any(r[1]) else None for v, r in read.items()}
     lost = [v for v in known if read[v] is None and shape_of(v) not in ignore]
-    _note_loss(s.name, lost, len(known))
+    _note_loss(s.name, lost, len(known), units=mixed)
     return s.map(lambda v: read[str(v)][0] if read.get(str(v)) else np.nan).astype(float)
+
+
+_CLOCK = _re.compile(r"(\d+):([0-5]\d)(?::([0-5]\d))?")
+_SPAN = _re.compile(r"(\d+(?:\.\d+)?)\s*([a-z]+)\.?")
+_MINUTES = {"d": 1440, "day": 1440, "h": 60, "hr": 60, "hour": 60, "m": 1, "min": 1, "minute": 1}
+_MINUTES |= {"s": 1 / 60, "sec": 1 / 60, "second": 1 / 60}
+
+
+def duration(s, ignore=()):
+    """Lengths of time to minutes: "1h 20m", "90 min", "2 hours", "01:20" (h:mm)."""
+
+    def read(text):
+        text = text.strip().casefold()
+        clock = _CLOCK.fullmatch(text)
+        if clock:
+            return int(clock[1]) * 60 + int(clock[2]) + int(clock[3] or 0) / 60
+        spans = _SPAN.findall(text)
+        if not spans or _re.sub(r"[\s,]|and", "", _SPAN.sub("", text)):
+            return None
+        total = 0.0
+        for amount, unit in spans:
+            factor = _MINUTES.get(unit) or _MINUTES.get(unit.removesuffix("s"))
+            if factor is None:
+                return None
+            total += float(amount) * factor
+        return total
+
+    known = s[~is_missing(s)].astype(str)
+    done = {v: read(v) for v in known.unique()}
+    lost = [v for v in known if done[v] is None and shape_of(v) not in ignore]
+    _note_loss(s.name, lost, len(known))
+    return s.map(lambda v: np.nan if done.get(str(v)) is None else done[str(v)]).astype(float)
 
 
 _SPLIT_DATE = _re.compile(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})(?:[ T].*)?")
@@ -162,7 +209,10 @@ def date(s, day_first=None, ignore=()):
 
     done = {v: read(v) for v in known.unique()}
     _note_loss(
-        s.name, [v for v in known if done[v] is pd.NaT and shape_of(v) not in ignore], len(known)
+        s.name,
+        [v for v in known if done[v] is pd.NaT and shape_of(v) not in ignore],
+        len(known),
+        order=day_first is None and bool(split),
     )
     return _to_datetime(s.map(lambda v: done.get(str(v), pd.NaT)))
 
@@ -203,6 +253,16 @@ def is_in(s, other):
     return s.map(lambda v: not pd.isna(v) and _key(v) in keys).astype(bool)
 
 
+def _numbers_of(keys):
+    """{key: its number} if every key holds exactly one number and no two keys
+    share it ("S-001" -> 1); otherwise None."""
+    found = {k: _re.findall(r"\d+", k) for k in keys.dropna().unique()}
+    if not found or any(len(n) != 1 for n in found.values()):
+        return None
+    numbers = {k: int(n[0]) for k, n in found.items()}
+    return numbers if len(set(numbers.values())) == len(numbers) else None
+
+
 def join(left, right, left_on, right_on, how="inner"):
     """Join on a key, ignoring case and spaces. Exact repeats in `right` are
     dropped first. Fails if the key still repeats on both sides, because every
@@ -211,9 +271,24 @@ def join(left, right, left_on, right_on, how="inner"):
     a = left.assign(_k=left[left_on].map(_key))
     b = right.assign(_k=right[right_on].map(_key))
     a, b = a[left[left_on].notna()] if how == "inner" else a, b[right[right_on].notna()]
+    if not set(a["_k"].dropna()) & set(b["_k"].dropna()):
+        # "S-001" and "1": the same number written two ways, if nothing is ambiguous.
+        x, y = _numbers_of(a["_k"]), _numbers_of(b["_k"])
+        if x and y and 2 * len(set(x.values()) & set(y.values())) >= min(len(x), len(y)):
+            a, b = a.assign(_k=a["_k"].map(x)), b.assign(_k=b["_k"].map(y))
+            _facts["keys_by_number"] = [str(left_on), str(right_on)]
     if a["_k"].duplicated().any() and b["_k"].duplicated().any():
         raise ValueError("the join key repeats on both sides; reduce one side to one row per key")
     out = a.merge(b, on="_k", how=how, suffixes=("", "_right")).drop(columns="_k")
+    if not len(out):
+        looks = [
+            ", ".join(sorted({shape_of(str(v)) for v in k.dropna()})[:3])
+            for k in (a["_k"], b["_k"])
+        ]
+        raise ValueError(
+            f"no key matched: left keys look like {looks[0]} and right keys like {looks[1]}; "
+            "bring both to one form first"
+        )
     _facts["joined_rows"] = len(out)
     return out
 
@@ -275,7 +350,8 @@ def answer(value, columns=()):
 
 def decline(reason):
     """Stop without an answer, because the data cannot give one."""
-    _write({"declined": str(reason)[:300], "operation": "custom"})
+    loss = [{"column": c, **facts} for c, facts in _loss.items()]
+    _write({"declined": str(reason)[:300], "operation": "custom", "data_loss": loss})
 
 
 # ---------------------------------------------------------------- end of toolkit

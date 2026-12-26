@@ -25,6 +25,7 @@ from dataclasses import replace
 
 import polars as pl
 
+from crucible.agent.csv_text import normalise_csv
 from crucible.agent.schemas import ChallengeOutcome
 from crucible.execution import (
     DatasetInput,
@@ -48,7 +49,7 @@ def _read(data: bytes, media_type: str) -> pl.DataFrame | None:
             return pl.read_parquet(buf)
         # Every cell stays text: a parse/write round trip would rewrite "007",
         # "1,200" or a date, and the program would then see different data.
-        return pl.read_csv(buf, infer_schema=False)
+        return pl.read_csv(io.BytesIO(normalise_csv(data)), infer_schema=False)
     except Exception:  # noqa: BLE001 - a transform that can't even parse skips, never crashes
         return None
 
@@ -176,13 +177,17 @@ async def run_challenges(
             )
             continue
 
-        held = _values_agree(result.result.get("value") if result.result else None, baseline_result.get("value"))
+        held = _values_agree(
+            result.result.get("value") if result.result else None, baseline_result.get("value")
+        )
         outcomes.append(
             ChallengeOutcome(
                 transform=transform_name,
                 relation=relation,
                 held=held,
-                detail="" if held else (
+                detail=""
+                if held
+                else (
                     f"baseline value={baseline_result.get('value')!r} vs "
                     f"{transform_name} value={(result.result or {}).get('value')!r}"
                 ),

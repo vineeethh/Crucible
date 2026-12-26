@@ -26,6 +26,7 @@ import re
 import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 
 from dotenv import dotenv_values
 from evals.benchmarks.harness import (
@@ -86,9 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--show",
         choices=("masked", "words", "samples"),
-        default="masked",
-        help="what a free-form agent sees of the data: formats with all content masked, formats "
-        "with single words readable, or that plus five sample rows",
+        help="what the model sees of the data: formats with all content masked, formats with single "
+        "words readable, or that plus five sample rows. Default: masked for a free-form agent, "
+        "and only names and types for one prompt",
     )
     p.add_argument("--reference", action="store_true", help="use the known-good solutions")
     p.add_argument("--limit", type=int, help="a random but fixed sample of this many questions")
@@ -110,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
             args.reasoning_effort = args.reasoning_effort or "none"
     if bool(args.model) == args.reference:
         p.error("give either --model or --reference")
+    if args.show and (args.reference or args.benchmark == "ds1000"):
+        p.error("--show needs --model and a benchmark with data files")
     if args.agent and (args.reference or args.benchmark == "ds1000"):
         p.error("--agent needs --model and a benchmark with data files")
 
@@ -120,6 +123,11 @@ def main(argv: list[str] | None = None) -> int:
             p.error(f"{args.benchmark} publishes no reference solutions")
     if args.limit and args.limit < len(tasks):
         tasks = random.Random(0).sample(tasks, args.limit)
+
+    if args.show and not args.agent:
+        from evals.benchmarks.prompt import show_data
+
+        tasks = [replace(t, prompt=show_data(t.prompt, t.files, args.show)) for t in tasks]
 
     model: ChatModel | ReferenceModel
     if args.reference:
@@ -136,7 +144,9 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     stem = f"{args.benchmark}-{re.sub(r'[^A-Za-z0-9.]+', '-', model.name)}"
     if args.agent:
-        stem += "-agent" if args.agent == "menu" else f"-agent-free-{args.show}"
+        stem += "-agent" if args.agent == "menu" else f"-agent-free-{args.show or 'masked'}"
+    elif args.show:
+        stem += f"-one-prompt-{args.show}"
     log = out / f"{stem}.jsonl"
     if args.fresh:
         log.unlink(missing_ok=True)
@@ -180,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
                 api_key,
                 args.reasoning_effort,
                 free_form=args.agent == "free",
-                show=args.show,
+                show=args.show or "masked",
             )
         return solve(model, executor, task)
 

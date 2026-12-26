@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import polars as pl
 import pytest
 
 from crucible.agent import free_form
+from crucible.agent.csv_text import name_columns_like_pandas
 from crucible.agent.value_notes import shape_of
 from tests.sandbox.conftest import requires_sandbox
 
@@ -110,3 +112,38 @@ def test_shapes_agree_with_the_host(run_program) -> None:  # type: ignore[no-unt
     texts = ["₹4,131.06", "1,234.5 kWh", "07 Apr 2024", "a-B 12345", "4/5"]
     r = _value(run_program, f"answer([shape_of(t) for t in {texts!r}])\n")
     assert r["value"] == [shape_of(t) for t in texts]
+
+
+def test_join_matches_keys_written_differently_only_when_unambiguous(run_program) -> None:  # type: ignore[no-untyped-def]
+    body = """
+a = pd.DataFrame({"k": [1, 2, 2, 3], "v": [1, 2, 3, 4]})
+j = join(a, pd.DataFrame({"key": ["S-001", "S-002", "S-003"], "t": ["x", "y", "z"]}), "k", "key")
+try:
+    join(a, pd.DataFrame({"key": ["S-1", "T-1", "S-2"], "t": ["x", "y", "z"]}), "k", "key")
+    refused = False
+except ValueError:
+    refused = True
+answer([len(j), refused])
+"""
+    r = _value(run_program, body)
+    assert r["value"] == [4, True]
+    assert r["keys_by_number"] == ["k", "key"]
+
+
+def test_duration_and_units(run_program) -> None:  # type: ignore[no-untyped-def]
+    body = """
+t = duration(pd.Series(["1h 20m", "45 min", "2 hours", "01:30", None]))
+w = number(pd.Series(["2 kg", "500 g", "1,000 g"], name="w"), units={"kg": 1000, "g": 1})
+answer([t.sum(), w.sum()])
+"""
+    r = _value(run_program, body)
+    assert r["value"] == [335, 3500]
+    assert r["data_loss"] == []
+
+
+@pytest.mark.parametrize(
+    "raw", [b"\xef\xbb\xbfT,,,x,x\n1,2,3,4,5\n", b'"a\nb",a,a,a.1\n1,2,3,4\n', b"a,b\n1,2\n"]
+)
+def test_the_profile_uses_the_column_names_load_gives(run_program, raw: bytes) -> None:  # type: ignore[no-untyped-def]
+    names = _value(run_program, "answer(list(load().columns))\n", raw)["value"]
+    assert pl.read_csv(name_columns_like_pandas(raw)).columns == names

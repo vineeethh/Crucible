@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import hashlib
 import json
 
 import httpx
@@ -198,3 +199,48 @@ def test_menu_plans_are_untouched() -> None:
     plan = AnalysisPlan.model_validate({"operation": "count", "answer_kind": "integer_scalar"})
     assert plan.approach == []
     assert not plan.order_matters
+
+
+@pytest.mark.parametrize(
+    "content", [b"a,b\r1,x\r2,y\r3,z", "a,b\n1,x\n2,caf\u00e9\n3,z\n".encode("latin-1")]
+)
+def test_old_line_ends_and_encodings_are_profiled_as_the_program_reads_them(content: bytes) -> None:
+    file = DatasetInput("t.csv", "text/csv", hashlib.sha256(content).hexdigest(), content)
+    [manifest] = build_manifest([file])
+    assert manifest.row_count == 3
+    assert [c.name for c in manifest.columns] == ["a", "b"]
+
+
+def test_a_random_split_is_recognised_and_plain_code_is_not() -> None:
+    assert free_form.draws_rows("train_test_split(X, y, random_state=42)")
+    assert free_form.draws_rows("df.sample(5)")
+    assert not free_form.draws_rows("df = load()\nanswer(df['random_total'].sum())")
+
+
+def test_a_missing_part_of_a_named_answer_is_a_doubt() -> None:
+    faults, doubts = free_form.check_result({"value": {"r": None, "n": 3}}, [])
+    assert not faults
+    assert any("r" in d for d in doubts)
+
+
+def test_words_are_shown_only_when_asked_for() -> None:
+    content = b"d\n1h 20m\n2h 5m\n3h 10m\n"
+    file = DatasetInput("t.csv", "text/csv", hashlib.sha256(content).hexdigest(), content)
+    masked = build_manifest([file])[0].columns[0].note or ""
+    shown = build_manifest([file], words=True)[0].columns[0].note or ""
+    assert "9h 9m" not in masked
+    assert "9h 9m" in shown
+    assert "20" not in shown
+
+
+def test_a_total_row_is_reported() -> None:
+    content = b"id,v\nA1,10\nA2,20\nA3,30\nTOTAL,60\n"
+    file = DatasetInput("t.csv", "text/csv", hashlib.sha256(content).hexdigest(), content)
+    assert "total of the rows above" in (build_manifest([file])[0].columns[0].file_note or "")
+
+
+def test_declining_over_unread_values_is_reported_as_unread() -> None:
+    loss = {"column": "d", "lost": 2, "of": 9, "shapes": ["99/9/9999"], "order": True}
+    faults, _ = free_form.check_result({"declined": "bad dates", "data_loss": [loss]}, [])
+    assert len(faults) == 1
+    assert "day_first" in faults[0]

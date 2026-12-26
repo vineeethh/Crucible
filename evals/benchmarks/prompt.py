@@ -3,11 +3,14 @@ model: file names, column names, types and null ratios, but no cell values."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
+from dataclasses import replace
 
 import polars as pl
 
-from crucible.agent import build_manifest, prompts
+from crucible.agent import build_manifest, free_form, prompts
+from crucible.agent.csv_text import name_columns_like_pandas
 from crucible.agent.state import ColumnView
 from crucible.execution import DatasetInput
 
@@ -55,3 +58,30 @@ def program_prompt(
 ) -> tuple[str, tuple[str, ...]]:
     schema, columns = describe_files(files)
     return f"{INSTRUCTION}\n\n{schema}\n\nQuestion: {question}\n\n{contract}", columns
+
+
+def show_data(prompt: str, files: Sequence[DatasetInput], show: str) -> str:
+    """The same prompt with the file description a free-form agent gets at this
+    `--show` level. Without it, comparing the two would also compare how much of
+    the data each one sees."""
+    plain, _ = describe_files(files)
+    assert plain in prompt
+    try:
+        columns = [
+            c
+            for f in build_manifest(
+                [replace(f, content=name_columns_like_pandas(f.content or b"")) for f in files],
+                words=show != "masked",
+                sample_rows=5 if show == "samples" else 0,
+            )
+            for c in f.columns
+        ]
+    except ValueError:
+        return prompt
+    # load() is a helper that only the agent has.
+    text = re.sub(r', opened with load\("[^"]*"\)', "", free_form.describe_files(columns))
+    legend = (
+        "In a format such as `₹9,999.9`, 9 stands for digits; A, a and Aa stand for hidden words, "
+        "and any other word is shown as it is. The notes were computed from the whole file."
+    )
+    return prompt.replace(plain, f"{legend}\n\n{text}")

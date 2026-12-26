@@ -95,6 +95,10 @@ class OpenAICompatModel:
     def configured(self) -> bool:
         return bool(self._base_url and self._model)
 
+    @property
+    def free_form(self) -> bool:
+        return self._free_form
+
     def manifest(self) -> dict[str, dict[str, Any]]:
         cfg = {
             "provider": self._provider,

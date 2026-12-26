@@ -9,10 +9,11 @@ they hold no infrastructure references of their own.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from crucible.agent import free_form, policy, prompts
 from crucible.agent.cache import compute_cache_key, config_signature, question_sha256
+from crucible.agent.csv_text import name_columns_like_pandas
 from crucible.agent.manifest import build_manifest
 from crucible.agent.metamorphic import run_challenges
 from crucible.agent.models.codegen import generate_source  # noqa: F401 (referenced in prompts)
@@ -67,6 +68,8 @@ class AgentContext:
     extra_files: tuple[DatasetInput, ...] = ()
     # Raw rows per file shown to the model. 0 keeps cell values out of prompts.
     profile_sample_rows: int = 0
+    # Leave single words readable in the format notes (value_notes.py).
+    profile_words: bool = False
 
     @property
     def files(self) -> tuple[DatasetInput, ...]:
@@ -118,7 +121,10 @@ class AgentNodes:
             validate_bundle(files)
             # Parsing can be slow on large files: keep the event loop free.
             state.manifest = await asyncio.to_thread(
-                build_manifest, files, sample_rows=self.ctx.profile_sample_rows
+                build_manifest,
+                self._as_pandas_names(files) if self._free_form else files,
+                sample_rows=self.ctx.profile_sample_rows,
+                words=self.ctx.profile_words,
             )
         except ValueError as exc:
             if several:
@@ -127,10 +133,15 @@ class AgentNodes:
         if several:
             state.dataset_sha256 = bundle_sha256(files)
             state.profile = [c for f in state.manifest for c in f.columns]
+        elif state.manifest and self._free_form:
+            one_file = {"file": None, "file_row_count": None, "null_ratio": None}
+            state.profile = [c.model_copy(update=one_file) for c in state.manifest[0].columns]
         elif state.manifest:
             seen = {c.name: c for c in state.manifest[0].columns}
             state.profile = [
-                c.model_copy(update=seen[c.name].model_dump(include={"samples", "note", "file_note"}))
+                c.model_copy(
+                    update=seen[c.name].model_dump(include={"samples", "note", "file_note"})
+                )
                 if c.name in seen
                 else c
                 for c in state.profile
@@ -241,6 +252,8 @@ class AgentNodes:
             return self._abstain(state, plan.rationale or "the question is not supported")
 
         known = {c.name for c in state.profile}
+        if plan.operation is Operation.CUSTOM:
+            known |= {c.strip() for c in known}  # load() trims column names
         missing = [c for c in plan.referenced_columns if c not in known]
         if missing:
             # A plan that references a non-existent column is invalid. One
@@ -358,6 +371,28 @@ class AgentNodes:
             return f"non-repairable failure: {ev.exit_class}"
         return f"repair budget exhausted after {policy.MAX_REPAIRS} attempts ({ev.exit_class})"
 
+    @property
+    def _free_form(self) -> bool:
+        return bool(getattr(self.ctx.model, "free_form", False))
+
+    @staticmethod
+    def _as_pandas_names(files: tuple[DatasetInput, ...]) -> tuple[DatasetInput, ...]:
+        """Free-form programs load with pandas, so they are shown its column names."""
+        return tuple(
+            f
+            if f.content is None or f.media_type == "application/vnd.apache.parquet"
+            else replace(f, content=name_columns_like_pandas(f.content))
+            for f in files
+        )
+
+    @staticmethod
+    def _draws_rows(state: AgentState) -> bool:
+        return (
+            state.plan is not None
+            and state.plan.operation is Operation.CUSTOM
+            and free_form.draws_rows(state.code_source or "")
+        )
+
     async def challenge(self, state: AgentState) -> NodeResult:
         """Metamorphic verification (crucible.agent.metamorphic): re-run the
         SAME already-succeeded program against row-shuffled / column-reordered
@@ -371,6 +406,8 @@ class AgentNodes:
             return NodeResult(Node.VERIFY)  # no answer to challenge
         if state.plan is not None and state.plan.order_matters:
             return NodeResult(Node.VERIFY)  # shuffling would change a correct answer
+        if self._draws_rows(state):
+            return NodeResult(Node.VERIFY)  # so would it here, even with a fixed seed
 
         if (ev.result or {}).get("ambiguous"):
             # A genuine tie (e.g. two regions with equal totals) has more than
@@ -381,14 +418,17 @@ class AgentNodes:
             # rather than let an ambiguous-but-honest result look wrong.
             return NodeResult(Node.VERIFY)
 
+        files = self.ctx.files
+        if state.plan is not None and state.plan.operation is Operation.CUSTOM:
+            files = self._as_pandas_names(files)
         try:
             state.challenge_results = await run_challenges(
                 executor=self.ctx.executor,
                 run_id=state.run_id,
                 attempt_id=str(state.repair_count + 1),
                 program=self._program(state.plan, state.code_source),
-                dataset=self.ctx.files[0],
-                extra_files=self.ctx.extra_files,
+                dataset=files[0],
+                extra_files=files[1:],
                 limits=self.ctx.limits,
                 baseline_result=ev.result or {},
             )
@@ -422,9 +462,7 @@ class AgentNodes:
                 plan=state.plan,
                 profile=state.profile,
                 prior_code=state.code_source,
-                error="\n".join(
-                    filter(None, [ev.error_detail or ev.exit_class, ev.error_summary])
-                ),
+                error="\n".join(filter(None, [ev.error_detail or ev.exit_class, ev.error_summary])),
             )
         except ValueError as exc:
             # Already inside the bounded repair loop (policy.MAX_REPAIRS, an
@@ -453,13 +491,17 @@ class AgentNodes:
         assert state.plan is not None and state.last_execution is not None
         ev = state.last_execution
         result = ev.result or {}
-        if result.get("declined") is not None:
+        # Declining because values could not be read is worth one more try.
+        if result.get("declined") is not None and (
+            state.revision_count > 0 or not result.get("data_loss")
+        ):
             return self._abstain(state, f"the data cannot answer this: {result['declined']}")
         known = {c.name for c in state.profile}
 
         vector = VerificationVector(
             plan_valid=not state.plan.is_abstain,
-            columns_exist=all(c in known for c in state.plan.referenced_columns),
+            columns_exist=state.plan.operation is Operation.CUSTOM  # checked when planned
+            or all(c in known for c in state.plan.referenced_columns),
             execution_ok=ev.ok,
             result_schema_valid=policy.result_schema_valid(state.plan, result, ev.artifacts),
             # A full-table operation (e.g. a row count) legitimately uses no
@@ -521,6 +563,16 @@ class AgentNodes:
                 exploded += doubts  # worth one more look
             else:
                 limitations = doubts  # looked again and stayed: report it
+            keys = result.get("keys_by_number")
+            if isinstance(keys, list):
+                limitations.append(
+                    f"{' and '.join(map(str, keys))} write their keys differently and were "
+                    "matched by the number in them"
+                )
+            if self._draws_rows(state):
+                limitations.append(
+                    "the program draws rows at random, so the row-order check was skipped"
+                )
         else:
             exploded, suspicious = policy.check_output_shape(state.plan, result, state.manifest)
         plausibility_violations += exploded
@@ -562,7 +614,11 @@ class AgentNodes:
         if vector.decision is VerificationDecision.ABSTAIN and revisable:
             target = Node.PLAN if semantic_reasons else Node.CODE
             fp = policy.revision_fingerprint(
-                state.plan.model_dump_json(), semantic_reasons + computational_reasons
+                # A new free-form program that fails the same check is still a new
+                # attempt; MAX_REVISIONS bounds them.
+                state.plan.model_dump_json()
+                + ((state.code_sha256 or "") if state.plan.operation is Operation.CUSTOM else ""),
+                semantic_reasons + computational_reasons,
             )
             seen_before = fp in state.revision_fingerprints
             state.revision_fingerprints.append(fp)
@@ -614,7 +670,9 @@ class AgentNodes:
                 ),
             )
             if plan.is_abstain:
-                return self._abstain(state, plan.rationale or "revision: the question is not supported")
+                return self._abstain(
+                    state, plan.rationale or "revision: the question is not supported"
+                )
             known = {c.name for c in state.profile}
             missing = [c for c in plan.referenced_columns if c not in known]
             if missing:

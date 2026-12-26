@@ -46,6 +46,7 @@ def solve_with_agent(
     reasoning_effort: str | None,
     *,
     free_form: bool,
+    show: str = "masked",
 ) -> Record:
     first, *rest = task.files
     try:
@@ -88,6 +89,8 @@ def solve_with_agent(
                 ),
                 dataset_bytes=first.content or b"",
                 extra_files=tuple(rest),
+                profile_words=show != "masked",
+                profile_sample_rows=5 if show == "samples" else 0,
             )
         )
     except Exception as exc:
