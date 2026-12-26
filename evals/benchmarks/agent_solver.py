@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import time
 
 import httpx
@@ -40,7 +39,7 @@ class _WithReasoningEffort(httpx.AsyncHTTPTransport):
 
 
 def solve_with_agent(
-    task: Task, base_url: str, model_name: str, reasoning_effort: str | None
+    task: Task, base_url: str, model_name: str, api_key: str | None, reasoning_effort: str | None
 ) -> Record:
     first, *rest = task.files
     manifest = build_manifest([first])[0]
@@ -51,7 +50,7 @@ def solve_with_agent(
     ]
     model = OpenAICompatModel(
         base_url=base_url,
-        api_key=os.environ.get("OPENAI_API_KEY"),
+        api_key=api_key,
         model=model_name,
         timeout_seconds=300,
         transport=_WithReasoningEffort(reasoning_effort) if reasoning_effort else None,

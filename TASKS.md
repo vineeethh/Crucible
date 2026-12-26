@@ -43,7 +43,7 @@ Setup steps are in `docs/operations/local-development.md`, under "Run the whole 
 
 **Your folders:** `packages/agent/src/crucible/agent/models/openai_compat.py` and `registry.py`, `packages/evaluation`, `evals`, `datasets`, `apps/web/app/evaluations`, `apps/web/lib/evals.ts`
 
-- [ ] **B1. Connect a real model.** Set `MODEL_BACKEND=openai_compat` and the `OPENAI_*` values in `.env`, then ask a question in the browser. Add one or two more models later.
+- [ ] **B1. Connect a real model.** Set `LLM_PROVIDER=openrouter` and the `OPENROUTER_*` values in `.env`, then ask a question in the browser. Add one or two more models later.
 - [ ] **B2. Check the usage limits first.** 100 questions x 3 models x 4 versions x 3 repeats is 3,600 runs, most needing 2-3 model calls. Our own notes found a free limit of 50 calls a day. Choose between paid credit, a model running on our own computer, or a smaller experiment.
 - [ ] **B3. Datasets.** Choose 2-3 real public datasets. Save the source link and licence for each.
 - [ ] **B4. Questions.** Write about 100, covering every agreed type, with about 20 that must be refused. Calculate each answer with a separate script, never with the agent. Follow the format in `evals/suites/`.

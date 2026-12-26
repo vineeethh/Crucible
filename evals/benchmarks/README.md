@@ -29,7 +29,7 @@ uv run python -m evals.benchmarks.run messy --model qwen3.5:4b --reasoning-effor
 uv run python -m evals.benchmarks.run messy --model qwen3.5:4b --reasoning-effort none --agent
 ```
 
-For a hosted model pass `--base-url` and put the key in `OPENAI_API_KEY`.
+`--openrouter` uses the `OPENROUTER_*` values in `.env`. For another provider pass `--base-url` and put the key in `OPENAI_API_KEY`.
 Results go to `evals/reports/benchmarks/` (not in git). An interrupted run
 resumes; `--fresh` starts over. `--limit N` takes a fixed random sample.
 

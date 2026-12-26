@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -84,6 +84,22 @@ class WorkerAppSettings(BaseSettings):
         default=None, validation_alias=AliasChoices("OPENAI_MODEL_LITE")
     )
 
+    # Short form for OpenRouter. When LLM_PROVIDER is set it decides the model,
+    # and the validator below fills in the openai_* fields above from it.
+    llm_provider: Literal["openrouter"] | None = Field(
+        default=None, validation_alias=AliasChoices("LLM_PROVIDER")
+    )
+    openrouter_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("OPENROUTER_API_KEY")
+    )
+    openrouter_model: str | None = Field(
+        default=None, validation_alias=AliasChoices("OPENROUTER_MODEL")
+    )
+    # Unset leaves the model's own default.
+    openrouter_reasoning: bool | None = Field(
+        default=None, validation_alias=AliasChoices("OPENROUTER_REASONING")
+    )
+
     # An independent OpenAI-compatible provider (a different base URL, key,
     # and quota — e.g. Groq or Google AI Studio's free tier alongside
     # OpenRouter's) that `build_model()` wires as the router's secondary when
@@ -124,3 +140,12 @@ class WorkerAppSettings(BaseSettings):
     # may override it via organizations.retention_days. Audit events and
     # datasets are out of scope.
     retention_days: int = 90
+
+    @model_validator(mode="after")
+    def _apply_llm_provider(self) -> Self:
+        if self.llm_provider == "openrouter":
+            self.model_backend = "openai_compat"
+            self.openai_base_url = "https://openrouter.ai/api/v1"
+            self.openai_api_key = self.openrouter_api_key
+            self.openai_model = self.openrouter_model
+        return self

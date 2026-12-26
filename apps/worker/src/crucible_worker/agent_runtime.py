@@ -270,11 +270,19 @@ def _fallback_configured(settings: WorkerAppSettings) -> bool:
 
 def build_model(settings: WorkerAppSettings) -> ModelGateway:
     if settings.model_backend == "openai_compat":
+        if settings.llm_provider == "openrouter" and not (
+            settings.openrouter_api_key and settings.openrouter_model
+        ):
+            raise ValueError(
+                "LLM_PROVIDER=openrouter needs OPENROUTER_API_KEY and OPENROUTER_MODEL in .env"
+            )
+        reasoning = settings.openrouter_reasoning if settings.llm_provider else None
         _register_configured_pricing(settings)
         primary_model = OpenAICompatModel(
             base_url=settings.openai_base_url,
             api_key=settings.openai_api_key,
             model=settings.openai_model,
+            reasoning=reasoning,
         )
         gateway: ModelGateway
         if settings.router_policy == "two-tier" and settings.openai_model_lite:
@@ -283,6 +291,7 @@ def build_model(settings: WorkerAppSettings) -> ModelGateway:
                     base_url=settings.openai_base_url,
                     api_key=settings.openai_api_key,
                     model=settings.openai_model_lite,
+                    reasoning=reasoning,
                 ),
                 secondary=primary_model,
                 policy=RouterPolicy(),

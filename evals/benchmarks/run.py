@@ -6,7 +6,10 @@
     # a local model through Ollama
     uv run python -m evals.benchmarks.run messy --model qwen3.5:4b --reasoning-effort none
 
-    # a hosted model: the key is read from OPENAI_API_KEY, never from a flag
+    # the OpenRouter model named in .env
+    uv run python -m evals.benchmarks.run messy --openrouter
+
+    # any other hosted model: the key is read from OPENAI_API_KEY, never from a flag
     uv run python -m evals.benchmarks.run dabench --base-url https://... --model ...
 
 Results are appended one question at a time, so an interrupted run resumes.
@@ -24,6 +27,7 @@ import sys
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
+from dotenv import dotenv_values
 from evals.benchmarks.harness import (
     REPO,
     ChatModel,
@@ -57,6 +61,11 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="evals.benchmarks.run")
     p.add_argument("benchmark", choices=BENCHMARKS)
     p.add_argument("--model")
+    p.add_argument(
+        "--openrouter",
+        action="store_true",
+        help="use OPENROUTER_* from .env; --model picks a different OpenRouter model",
+    )
     p.add_argument("--base-url", default="http://localhost:11434/v1")
     p.add_argument("--reasoning-effort", help="e.g. 'none' to switch a local model's thinking off")
     p.add_argument(
@@ -69,6 +78,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--fresh", action="store_true", help="discard earlier results")
     args = p.parse_args(argv)
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if args.openrouter:
+        env = {**dotenv_values(REPO / ".env"), **os.environ}
+        api_key = env.get("OPENROUTER_API_KEY")
+        args.base_url = "https://openrouter.ai/api/v1"
+        args.model = args.model or env.get("OPENROUTER_MODEL")
+        if not (api_key and args.model):
+            p.error("set OPENROUTER_API_KEY and OPENROUTER_MODEL in .env first")
+        if (env.get("OPENROUTER_REASONING") or "").lower() in ("false", "0", "no"):
+            args.reasoning_effort = args.reasoning_effort or "none"
     if bool(args.model) == args.reference:
         p.error("give either --model or --reference")
     if args.agent and (args.reference or not args.benchmark.startswith("messy")):
@@ -89,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         model = ChatModel(
             args.base_url,
             args.model,
-            os.environ.get("OPENAI_API_KEY"),
+            api_key,
             reasoning_effort=args.reasoning_effort,
         )
 
@@ -116,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.agent:
             from evals.benchmarks.agent_solver import solve_with_agent
 
-            return solve_with_agent(task, args.base_url, args.model, args.reasoning_effort)
+            return solve_with_agent(task, args.base_url, args.model, api_key, args.reasoning_effort)
         return solve(model, executor, task)
 
     todo = [t for t in tasks if t.id not in done]

@@ -66,6 +66,7 @@ class OpenAICompatModel:
         model: str | None = None,
         provider: str = "openai-compatible",
         temperature: float = 0.0,
+        reasoning: bool | None = None,
         timeout_seconds: float = _DEFAULT_TIMEOUT_SECONDS,
         max_attempts: int = _DEFAULT_MAX_ATTEMPTS,
         backoff_base_seconds: float = _DEFAULT_BACKOFF_BASE_SECONDS,
@@ -77,6 +78,8 @@ class OpenAICompatModel:
         self._model = model
         self._provider = provider
         self._temperature = temperature
+        # OpenRouter's switch for thinking; None sends nothing, for other providers.
+        self._reasoning = reasoning
         self._timeout_seconds = timeout_seconds
         self._max_attempts = max_attempts
         self._backoff_base_seconds = backoff_base_seconds
@@ -95,7 +98,8 @@ class OpenAICompatModel:
             "model_id": self._model or "unconfigured",
             "prompt_version": prompts.PLANNER_PROMPT_VERSION,
             "policy_version": "static@1",
-            "params": {"temperature": self._temperature},
+            "params": {"temperature": self._temperature}
+            | ({} if self._reasoning is None else {"reasoning": self._reasoning}),
         }
         return {
             role.value: dict(cfg) for role in (ModelRole.PLANNER, ModelRole.CODER, ModelRole.REPAIR)
@@ -143,12 +147,14 @@ class OpenAICompatModel:
         base_url, model = self._base_url, self._model
         assert base_url is not None and model is not None  # guaranteed by `configured`
 
-        payload = {
+        payload: dict[str, Any] = {
             "model": model,
             "temperature": self._temperature,
             "response_format": {"type": "json_object"},
             "messages": [{"role": "user", "content": prompt}],
         }
+        if self._reasoning is not None:
+            payload["reasoning"] = {"enabled": True} if self._reasoning else {"effort": "none"}
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
 
         last_error: Exception | None = None
