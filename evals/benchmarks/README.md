@@ -111,6 +111,23 @@ on new data. The three messy sets are counted at both `--show` levels.
 Most wrong answers left are ones both programs gave: one model repeats its own
 mistakes.
 
+### Another model for the second program
+
+Other models wrote only the second program, against the same recorded first
+answers by DeepSeek (311 questions with sample rows; 41 first answers wrong,
+270 right). One run each, no repairs, reasoning off.
+
+| Second program by | Wrong caught | Right sent to review | Right when answered |
+|---|---|---|---|
+| DeepSeek V4.1 Flash (same model) | 15 of 41 | 10 of 270 | 90.9% |
+| GPT-6 Luna | 17 of 41 | 24 of 270 | 91.1% |
+| Claude Haiku 5.5 | 13 of 41 | 21 of 270 | 89.9% |
+| Qwen4 35B A3B | 12 of 41 | 20 of 270 | 89.6% |
+
+So the second program stays with the same model: another one at
+least doubles the needless reviews for about the same number of catches. No
+model flagged 17 of the 41 wrong answers.
+
 ## Limits
 
 - 27 questions is a small set; read the confidence intervals.
