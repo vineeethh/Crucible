@@ -58,6 +58,21 @@ Expected answers are computed twice: `gold.py` from the clean tables with the
 standard library, and the solutions in `cases.py` from the dirty tables with
 pandas. They must agree.
 
+## First results (26 December 2026)
+
+Solved, with no sample rows shown and reasoning off. Full tables are in
+`evals/reports/examples/benchmarks/`.
+
+| Benchmark | Qwen 3.5 4B, one prompt | DeepSeek V4.1 Flash, one prompt | DeepSeek V4.1 Flash, Crucible agent |
+|---|---|---|---|
+| messy-clean (27) | 74% | 96% | 37% |
+| messy (27) | 22% | 56% | 11% |
+| dabench (257) | not run | 79% | not supported |
+| ds1000 pandas (291) | not run | 44% | not supported |
+
+The agent trails one prompt because its plan allows a single operation with a
+single condition, so it declines most questions that need more.
+
 ## Limits
 
 - 27 questions is a small set; read the confidence intervals.

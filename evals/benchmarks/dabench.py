@@ -2,7 +2,8 @@
 https://huggingface.co/datasets/infiagent/DABench
 
 A question counts only if every one of its sub-answers is right, using
-upstream's comparison: equal text, or numbers within 1e-6.
+upstream's comparison: equal text, or numbers within 1e-6. A JSON list matches a
+comma-separated label with the same items in the same order.
 """
 
 from __future__ import annotations
@@ -20,6 +21,10 @@ _ANSWER_NAME = re.compile(r"@(\w+)\[")
 
 
 def _same(got: object, want: str) -> bool:
+    # We ask for JSON, so a label such as "a, b" may come back as ["a", "b"].
+    if isinstance(got, list):
+        parts = [p.strip() for p in want.split(",")] if want.strip() else []
+        return len(got) == len(parts) and all(map(_same, got, parts))
     if str(got).strip() == want.strip():
         return True
     try:

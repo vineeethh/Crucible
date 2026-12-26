@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from dotenv import dotenv_values
 from evals.benchmarks.harness import (
+    ABSTAIN,
     REPO,
     ChatModel,
     Record,
@@ -77,6 +78,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--limit", type=int, help="a random but fixed sample of this many questions")
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--fresh", action="store_true", help="discard earlier results")
+    p.add_argument(
+        "--regrade", action="store_true", help="grade the saved answers again; runs nothing new"
+    )
     args = p.parse_args(argv)
     api_key = os.environ.get("OPENAI_API_KEY")
     if args.openrouter:
@@ -126,6 +130,24 @@ def main(argv: list[str] | None = None) -> int:
             r = Record(**json.loads(line))
             if r.outcome != "model_error":  # worth another try
                 done[r.id] = r
+
+    if args.regrade:
+        tasks = [t for t in tasks if t.id in done]
+        for t in tasks:
+            r = done[t.id]
+            if not isinstance(r.result, dict):
+                continue
+            verdict = t.grade(r.result)
+            if verdict == ABSTAIN:
+                r.outcome = "abstained"
+            elif not verdict:
+                r.outcome = "wrong"
+            elif r.outcome not in ("passed_first", "self_healed"):
+                r.outcome = "passed_first" if r.attempts <= 1 else "self_healed"
+        log.write_text(
+            "".join(json.dumps(r.to_json(), default=str) + "\n" for r in done.values()),
+            encoding="utf-8",
+        )
 
     executor = make_executor()
     if not asyncio.run(executor.healthcheck()):

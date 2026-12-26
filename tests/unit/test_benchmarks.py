@@ -53,6 +53,13 @@ def test_dabench_needs_every_sub_answer() -> None:
     assert dabench._grade({"abstain": "x"}, labels) == ABSTAIN
 
 
+def test_dabench_accepts_a_list_for_a_comma_separated_label() -> None:
+    assert dabench._same(["a", 9.0], "a, 9.00")
+    assert dabench._same([], "")
+    assert not dabench._same(["a"], "a, b")
+    assert not dabench._same(["b", "a"], "a, b")
+
+
 @pytest.mark.parametrize(
     ("reply", "code"),
     [
