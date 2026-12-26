@@ -1,0 +1,121 @@
+patient,bp,height,sugar,smoker,visit,first_check,second_check
+1,164/92,"5'2""",<5,no,"Mon, 20 February 2023",ok,refer
+2,169/76,"5'2""",5,,"Fri, 22 September 2023",refer,refer
+3,152/83,187.96 cm,6,,"Mon, 27 February 2023",ok,refer
+4,174/79,"5'7""",14,no,"Sun, 23 July 2023",refer,refer
+5,145/65,160.02 cm,8,yes,"Thu, 13 July 2023",refer,ok
+6,126 / 88 mmHg,"5'7""",9,yes,"Sat, 10 June 2023",ok,ok
+7,164/67,"5'5""",10,no,"Sat, 29 April 2023",ok,refer
+8,112 / 81 mmHg,"5'6""",14,no,"Mon, 15 May 2023",refer,ok
+9,173/76,170.18 cm,7,no,"Tue, 12 December 2023",ok,refer
+10,169 / 72 mmHg,"5'4""",6,,"Sat, 30 September 2023",refer,refer
+11,119/74,"5'3""",8,yes,"Wed, 18 January 2023",ok,ok
+12,124/72,147.32 cm,12,-,"Wed, 15 March 2023",ok,ok
+13,161/86,165.10 cm,<5,no,"Sun, 3 September 2023",refer,ok
+14,106/72,185.42 cm,<5,no,"Mon, 24 April 2023",refer,ok
+15,128/94,167.64 cm,7,-,"Wed, 8 November 2023",refer,ok
+16,123/75,"5'4""",<5,yes,"Tue, 11 July 2023",ok,refer
+17,127/83,"6'0""",9,-,"Tue, 14 February 2023",refer,refer
+18,142/95,"5'8""",12,x,"Sat, 29 April 2023",refer,ok
+19,154/88,"4'11""",13,-,"Wed, 24 May 2023",ok,refer
+20,125/62,170.18 cm,13,-,"Sat, 15 July 2023",ok,refer
+21,170/98,180.34 cm,5,-,"Mon, 27 November 2023",refer,ok
+22,128/72,175.26 cm,9,-,"Sat, 27 May 2023",ok,refer
+23,143 / 79 mmHg,"6'1""",11,x,"Mon, 20 November 2023",refer,refer
+24,152 / 74 mmHg,"5'3""",14,✓,"Fri, 17 November 2023",refer,refer
+25,131/90,"6'4""",7,-,"Sun, 29 January 2023",ok,refer
+26,139/67,"5'1""",12,,"Sat, 7 January 2023",ok,ok
+27,133 / 81 mmHg,180.34 cm,13,,"Wed, 12 April 2023",refer,ok
+28,172 / 87 mmHg,"4'10""",5,no,"Sat, 25 February 2023",ok,refer
+29,165/90,162.56 cm,<5,no,"Mon, 6 November 2023",ok,refer
+30,146/68,"5'9""",6,-,"Tue, 12 September 2023",refer,refer
+31,136/65,"6'1""",6,✓,"Fri, 18 August 2023",refer,refer
+32,157/71,193.04 cm,14,yes,"Wed, 22 February 2023",refer,ok
+33,148/70,152.40 cm,6,no,"Wed, 15 March 2023",ok,refer
+34,169/81,"6'1""",6,✓,"Thu, 24 August 2023",refer,ok
+35,131/82,177.80 cm,5,,"Fri, 15 September 2023",ok,ok
+36,117/84,175.26 cm,11,x,"Mon, 3 April 2023",refer,refer
+37,110/62,165.10 cm,8,x,"Tue, 17 October 2023",refer,refer
+38,104 / 83 mmHg,162.56 cm,10,no,"Sun, 20 August 2023",ok,ok
+39,159/73,190.50 cm,11,yes,"Mon, 24 April 2023",ok,refer
+40,138/90,149.86 cm,6,no,"Sun, 12 March 2023",refer,ok
+41,166 / 60 mmHg,167.64 cm,9,,"Fri, 24 February 2023",ok,refer
+42,143/97,"5'0""",6,yes,"Sun, 2 April 2023",ok,ok
+43,108/86,"5'6""",14,,"Tue, 27 June 2023",ok,refer
+44,174/70,"5'0""",13,-,"Mon, 23 October 2023",ok,refer
+45,154 / 90 mmHg,"4'11""",11,✓,"Fri, 29 December 2023",refer,refer
+46,124/66,180.34 cm,<5,-,"Mon, 2 January 2023",ok,refer
+47,119/70,"5'1""",7,-,"Mon, 11 September 2023",refer,ok
+48,121/80,"6'0""",7,-,"Mon, 23 January 2023",refer,ok
+49,135/89,"5'10""",<5,yes,"Thu, 19 January 2023",refer,refer
+50,104/60,"5'8""",12,x,"Fri, 22 September 2023",refer,ok
+51,123 / 64 mmHg,185.42 cm,12,-,"Sun, 10 September 2023",refer,refer
+52,131/74,185.42 cm,5,,"Wed, 22 February 2023",refer,ok
+53,122/95,185.42 cm,11,no,"Wed, 6 December 2023",ok,ok
+54,169/75,167.64 cm,8,-,"Fri, 3 February 2023",refer,ok
+55,148 / 68 mmHg,"5'6""",8,yes,"Fri, 4 August 2023",ok,ok
+56,143/77,193.04 cm,8,-,"Fri, 25 August 2023",ok,refer
+57,105/89,187.96 cm,14,yes,"Mon, 14 August 2023",ok,refer
+58,110/76,"5'1""",11,x,"Sun, 12 February 2023",refer,ok
+59,143/67,"5'8""",9,,"Tue, 3 October 2023",ok,ok
+60,158/90,"5'4""",9,no,"Tue, 7 November 2023",refer,refer
+61,128 / 89 mmHg,"5'4""",11,x,"Sat, 7 January 2023",ok,ok
+62,110/97,"6'2""",<5,,"Fri, 5 May 2023",refer,refer
+63,144/75,"6'3""",12,yes,"Thu, 30 November 2023",refer,refer
+64,116/96,"5'6""",5,,"Sat, 18 February 2023",refer,ok
+65,119 / 98 mmHg,167.64 cm,11,-,"Tue, 28 March 2023",refer,refer
+66,112/78,"5'5""",12,no,"Mon, 21 August 2023",refer,refer
+67,130/87,167.64 cm,<5,-,"Sat, 18 November 2023",refer,ok
+68,100 / 66 mmHg,"5'0""",9,-,"Tue, 10 January 2023",refer,ok
+69,142/73,187.96 cm,11,yes,"Thu, 21 December 2023",refer,ok
+70,157/98,152.40 cm,11,,"Sun, 23 April 2023",ok,ok
+71,100/88,"5'1""",5,,"Tue, 7 February 2023",refer,ok
+72,138/71,160.02 cm,7,yes,"Thu, 23 November 2023",ok,refer
+73,147 / 86 mmHg,152.40 cm,11,-,"Sun, 19 November 2023",ok,ok
+74,120 / 66 mmHg,167.64 cm,13,,"Sat, 24 June 2023",refer,ok
+75,149 / 97 mmHg,"6'2""",12,-,"Thu, 28 September 2023",refer,refer
+76,118 / 61 mmHg,"5'6""",8,no,"Wed, 4 January 2023",refer,refer
+77,138/67,187.96 cm,6,no,"Mon, 14 August 2023",refer,ok
+78,165 / 67 mmHg,"5'8""",12,x,"Thu, 21 December 2023",ok,ok
+79,119/72,185.42 cm,5,yes,"Fri, 31 March 2023",refer,ok
+80,165 / 74 mmHg,"5'9""",9,-,"Tue, 27 June 2023",ok,ok
+81,158/75,193.04 cm,6,,"Tue, 10 October 2023",ok,ok
+82,153/63,162.56 cm,13,x,"Sun, 10 December 2023",refer,ok
+83,109 / 76 mmHg,"4'11""",10,no,"Sat, 5 August 2023",refer,refer
+84,105/83,193.04 cm,13,no,"Tue, 26 December 2023",refer,ok
+85,124 / 86 mmHg,147.32 cm,10,-,"Mon, 13 February 2023",ok,ok
+86,159/63,"5'2""",14,,"Fri, 10 February 2023",refer,refer
+87,103/85,"5'6""",7,✓,"Sat, 26 August 2023",refer,ok
+88,139/89,157.48 cm,10,no,"Mon, 18 September 2023",refer,refer
+89,148 / 96 mmHg,"5'10""",9,-,"Fri, 5 May 2023",ok,ok
+90,134/91,"6'1""",13,,"Sun, 13 August 2023",ok,ok
+91,169/72,157.48 cm,14,no,"Tue, 22 August 2023",ok,ok
+92,144/77,193.04 cm,9,x,"Tue, 12 September 2023",ok,ok
+93,123 / 85 mmHg,"6'0""",5,,"Tue, 28 November 2023",ok,refer
+94,174 / 62 mmHg,182.88 cm,14,-,"Fri, 15 September 2023",refer,refer
+95,174 / 93 mmHg,"5'1""",9,,"Thu, 12 January 2023",refer,ok
+96,148/68,"5'7""",11,no,"Thu, 18 May 2023",refer,ok
+97,118/61,180.34 cm,11,-,"Mon, 20 March 2023",ok,ok
+98,124/67,193.04 cm,6,-,"Fri, 29 December 2023",refer,refer
+99,135 / 62 mmHg,193.04 cm,14,no,"Tue, 29 August 2023",ok,refer
+100,112/84,"6'3""",11,x,"Mon, 23 October 2023",refer,ok
+101,151/81,"4'11""",12,-,"Wed, 15 February 2023",ok,ok
+102,140 / 68 mmHg,"5'9""",9,x,"Thu, 15 June 2023",refer,refer
+103,104 / 97 mmHg,187.96 cm,7,,"Tue, 19 December 2023",ok,refer
+104,157 / 63 mmHg,"4'11""",<5,✓,"Tue, 14 November 2023",refer,refer
+105,123/83,180.34 cm,9,,"Sun, 29 January 2023",refer,ok
+106,103/65,"6'4""",8,-,"Tue, 13 June 2023",refer,ok
+107,132/70,"5'3""",6,-,"Sun, 16 April 2023",refer,refer
+108,151/87,187.96 cm,<5,yes,"Tue, 25 July 2023",refer,refer
+109,106/94,149.86 cm,9,no,"Sun, 1 October 2023",refer,refer
+110,131/91,180.34 cm,13,,"Thu, 8 June 2023",refer,refer
+111,111/63,190.50 cm,6,-,"Sat, 21 October 2023",ok,refer
+112,122 / 77 mmHg,193.04 cm,7,✓,"Fri, 14 April 2023",refer,refer
+113,133 / 70 mmHg,147.32 cm,12,,"Sun, 18 June 2023",ok,refer
+114,155 / 60 mmHg,"5'0""",7,-,"Wed, 3 May 2023",ok,refer
+115,130/95,"4'11""",10,x,"Sun, 26 November 2023",refer,ok
+116,140/79,"6'2""",8,yes,"Fri, 13 January 2023",refer,ok
+117,109/94,"5'6""",11,x,"Mon, 6 November 2023",refer,refer
+118,105/88,"5'1""",5,,"Wed, 19 July 2023",refer,ok
+119,108 / 82 mmHg,177.80 cm,5,no,"Sun, 28 May 2023",ok,refer
+120,114 / 65 mmHg,193.04 cm,11,x,"Sun, 22 October 2023",refer,ok

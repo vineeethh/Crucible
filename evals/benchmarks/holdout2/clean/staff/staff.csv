@@ -1,0 +1,101 @@
+emp,dept,pay,start,left,manager
+1,Information Technology,102000,2020-02-01,0,
+2,Finance,39000,2016-12-01,0,
+3,Information Technology,126000,2018-03-01,0,
+4,Human Resources,133000,2020-05-01,0,
+5,Finance,109000,2021-05-01,0,
+6,Human Resources,93000,2018-10-01,0,
+7,Finance,48000,2023-10-01,0,
+8,Human Resources,174000,2018-12-01,0,
+9,Information Technology,36000,2019-02-01,1,
+10,Finance,117000,2023-05-01,0,
+11,Information Technology,74000,2015-08-01,1,5
+12,Information Technology,31000,2017-09-01,0,4
+13,Finance,84000,2019-12-01,0,6
+14,Human Resources,145000,2021-06-01,0,4
+15,Finance,119000,2023-09-01,0,7
+16,Finance,80000,2023-01-01,0,2
+17,Finance,80000,2019-05-01,0,3
+18,Finance,147000,2015-10-01,1,6
+19,Finance,157000,2016-09-01,0,6
+20,Finance,142000,2022-02-01,0,1
+21,Finance,119000,2015-01-01,0,5
+22,Information Technology,71000,2018-01-01,0,2
+23,Finance,146000,2017-06-01,0,8
+24,Information Technology,129000,2022-02-01,0,8
+25,Information Technology,120000,2019-08-01,0,1
+26,Information Technology,104000,2023-06-01,0,9
+27,Human Resources,77000,2017-06-01,0,9
+28,Finance,56000,2019-01-01,1,2
+29,Human Resources,37000,2022-04-01,0,1
+30,Human Resources,158000,2019-03-01,0,9
+31,Human Resources,153000,2017-09-01,0,1
+32,Human Resources,130000,2023-07-01,0,10
+33,Information Technology,61000,2019-12-01,0,5
+34,Information Technology,103000,2021-10-01,0,8
+35,Information Technology,33000,2016-03-01,1,5
+36,Information Technology,140000,2018-05-01,1,10
+37,Information Technology,170000,2020-09-01,0,9
+38,Information Technology,107000,2023-07-01,0,8
+39,Information Technology,89000,2016-01-01,0,8
+40,Information Technology,140000,2019-10-01,0,8
+41,Human Resources,146000,2016-05-01,1,1
+42,Information Technology,42000,2015-12-01,0,8
+43,Human Resources,83000,2020-07-01,1,6
+44,Human Resources,123000,2020-11-01,0,6
+45,Finance,85000,2016-10-01,0,1
+46,Information Technology,57000,2021-12-01,0,1
+47,Finance,151000,2016-05-01,1,3
+48,Finance,138000,2021-06-01,0,5
+49,Finance,103000,2016-02-01,1,10
+50,Finance,30000,2015-06-01,0,3
+51,Human Resources,89000,2019-05-01,0,5
+52,Finance,145000,2018-04-01,0,8
+53,Information Technology,39000,2019-10-01,0,3
+54,Information Technology,128000,2016-05-01,0,1
+55,Information Technology,156000,2015-01-01,0,3
+56,Human Resources,155000,2017-04-01,0,7
+57,Finance,177000,2016-10-01,0,6
+58,Human Resources,128000,2015-11-01,0,4
+59,Information Technology,107000,2016-01-01,0,2
+60,Information Technology,139000,2018-05-01,0,10
+61,Human Resources,91000,2018-04-01,0,1
+62,Information Technology,85000,2021-06-01,0,9
+63,Finance,67000,2019-06-01,0,7
+64,Information Technology,177000,2017-04-01,1,9
+65,Human Resources,53000,2021-02-01,0,4
+66,Finance,74000,2018-07-01,0,6
+67,Finance,96000,2023-07-01,0,8
+68,Information Technology,130000,2017-02-01,0,3
+69,Human Resources,53000,2023-11-01,0,6
+70,Human Resources,31000,2023-07-01,0,6
+71,Finance,98000,2023-11-01,0,6
+72,Information Technology,159000,2023-03-01,0,8
+73,Finance,92000,2020-04-01,0,6
+74,Information Technology,52000,2020-04-01,0,9
+75,Information Technology,34000,2017-02-01,0,10
+76,Human Resources,89000,2017-04-01,0,10
+77,Human Resources,65000,2022-11-01,0,5
+78,Human Resources,72000,2017-11-01,0,9
+79,Information Technology,176000,2023-07-01,0,1
+80,Information Technology,103000,2020-03-01,0,6
+81,Finance,70000,2017-12-01,0,10
+82,Information Technology,34000,2015-12-01,1,7
+83,Information Technology,145000,2015-11-01,1,6
+84,Human Resources,92000,2016-11-01,0,6
+85,Finance,85000,2018-02-01,1,2
+86,Human Resources,120000,2016-04-01,0,9
+87,Human Resources,114000,2017-01-01,1,4
+88,Information Technology,96000,2019-12-01,1,8
+89,Finance,132000,2023-12-01,0,8
+90,Finance,64000,2023-11-01,0,10
+91,Finance,177000,2016-10-01,1,4
+92,Finance,91000,2017-09-01,0,5
+93,Information Technology,110000,2018-09-01,0,3
+94,Human Resources,70000,2023-11-01,0,1
+95,Finance,42000,2017-10-01,0,5
+96,Finance,31000,2016-03-01,1,1
+97,Information Technology,149000,2022-12-01,0,10
+98,Finance,71000,2022-09-01,0,2
+99,Human Resources,70000,2021-09-01,0,9
+100,Information Technology,172000,2021-09-01,0,5

@@ -41,7 +41,7 @@ from evals.benchmarks.harness import (
     summarize,
 )
 
-BENCHMARKS = ("ds1000", "dabench", "messy", "messy-clean", "holdout")
+BENCHMARKS = ("ds1000", "dabench", "messy", "messy-clean", "holdout", "holdout2")
 
 
 def load(name: str) -> list[Task]:
@@ -57,6 +57,10 @@ def load(name: str) -> list[Task]:
         from evals.benchmarks import holdout
 
         return holdout.load()
+    if name == "holdout2":
+        from evals.benchmarks import holdout2
+
+        return holdout2.load()
     from evals.benchmarks import messy
 
     return messy.load("clean" if name == "messy-clean" else "dirty")
@@ -78,6 +82,13 @@ def main(argv: list[str] | None = None) -> int:
         choices=("menu", "free"),
         help="run the real Crucible agent instead of one prompt, with its fixed menu "
         "of operations or with free-form plans",
+    )
+    p.add_argument(
+        "--show",
+        choices=("masked", "words", "samples"),
+        default="masked",
+        help="what a free-form agent sees of the data: formats with all content masked, formats "
+        "with single words readable, or that plus five sample rows",
     )
     p.add_argument("--reference", action="store_true", help="use the known-good solutions")
     p.add_argument("--limit", type=int, help="a random but fixed sample of this many questions")
@@ -125,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     stem = f"{args.benchmark}-{re.sub(r'[^A-Za-z0-9.]+', '-', model.name)}"
     if args.agent:
-        stem += "-agent" if args.agent == "menu" else "-agent-free"
+        stem += "-agent" if args.agent == "menu" else f"-agent-free-{args.show}"
     log = out / f"{stem}.jsonl"
     if args.fresh:
         log.unlink(missing_ok=True)
@@ -169,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
                 api_key,
                 args.reasoning_effort,
                 free_form=args.agent == "free",
+                show=args.show,
             )
         return solve(model, executor, task)
 

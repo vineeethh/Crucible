@@ -1,0 +1,101 @@
+emp,dept,annual pay,started,status,manager
+E001,Information Technology,$102000,Feb 2020,active,none
+E002,Fin.,39k,December 2016,ACTIVE ,none
+E003,it,126k,03/2018,ACTIVE ,none
+E004,HR,$133000,May 2020,ACTIVE ,none
+E005,Finance,$109000,May 2021,Active,none
+E006,hr,93k,Oct 2018,Active,none
+E007,fin.,48k,Oct 2023,Active,none
+E008,HR,$174000,Dec 2018,active,none
+E009,Information Technology,"36,000",Feb 2019,Left,none
+E010,fin.,$117000,May 2023,Active,none
+E011,it,$74000,08/2015,Left,E005
+E012,it,$31000,Sep 2017,active,E004
+E013,Fin.,"84,000",December 2019,Active,E006
+E014,Human Resources,$145000,June 2021,ACTIVE ,E004
+E015,Finance,"119,000",09/2023,ACTIVE ,E007
+E016,Fin.,$80000,January 2023,ACTIVE ,E002
+E017,fin.,80k,May 2019,Active,E003
+E018,Finance,$147000,Oct 2015,left,E006
+E019,fin.,$157000,09/2016,ACTIVE ,E006
+E020,Finance,$142000,02/2022,Active,E001
+E021,Finance,$119000,Jan 2015,active,E005
+E022,Information Technology,"71,000",January 2018,Active,E002
+E023,fin.,$146000,June 2017,ACTIVE ,E008
+E024,Information Technology,"129,000",02/2022,ACTIVE ,E008
+E025,IT,"120,000",August 2019,active,E001
+E026,IT,104k,Jun 2023,Active,E009
+E027,hr,"77,000",Jun 2017,active,E009
+E028,fin.,"56,000",Jan 2019,Left,E002
+E029,Human Resources,37k,04/2022,ACTIVE ,E001
+E030,Human Resources,"158,000",03/2019,active,E009
+E031,hr,"153,000",Sep 2017,ACTIVE ,E001
+E032,HR,$130000,Jul 2023,ACTIVE ,E010
+E033,it,"61,000",12/2019,active,E005
+E034,Information Technology,"103,000",October 2021,active,E008
+E035,it,33k,Mar 2016,Left,E005
+E036,IT,140k,May 2018,Resigned,E010
+E037,it,170k,September 2020,Active,E009
+E038,IT,107k,Jul 2023,active,E008
+E039,Information Technology,$89000,01/2016,ACTIVE ,E008
+E040,it,140k,10/2019,active,E008
+E041,HR,"146,000",05/2016,left,E001
+E042,IT,$42000,December 2015,ACTIVE ,E008
+E043,hr,83k,Jul 2020,Resigned,E006
+E044,Human Resources,123k,11/2020,Active,E006
+E045,Fin.,"85,000",10/2016,ACTIVE ,E001
+E046,Information Technology,"57,000",12/2021,Active,E001
+E047,fin.,"151,000",05/2016,Left,E003
+E048,Finance,138k,Jun 2021,Active,E005
+E049,Finance,$103000,February 2016,Left,E010
+E050,Finance,$30000,06/2015,ACTIVE ,E003
+E051,Human Resources,89k,May 2019,active,E005
+E052,fin.,145k,April 2018,active,E008
+E053,IT,39k,Oct 2019,ACTIVE ,E003
+E054,it,"128,000",05/2016,Active,E001
+E055,IT,"156,000",January 2015,ACTIVE ,E003
+E056,Human Resources,"155,000",04/2017,ACTIVE ,E007
+E057,Fin.,"177,000",October 2016,ACTIVE ,E006
+E058,hr,$128000,11/2015,Active,E004
+E059,it,$107000,Jan 2016,Active,E002
+E060,IT,139k,05/2018,Active,E010
+E061,hr,"91,000",Apr 2018,ACTIVE ,E001
+E062,IT,"85,000",06/2021,ACTIVE ,E009
+E063,fin.,$67000,06/2019,Active,E007
+E064,IT,177k,April 2017,left,E009
+E065,HR,$53000,February 2021,ACTIVE ,E004
+E066,Fin.,74k,July 2018,ACTIVE ,E006
+E067,Fin.,96k,July 2023,active,E008
+E068,Information Technology,"130,000",02/2017,active,E003
+E069,Human Resources,"53,000",11/2023,ACTIVE ,E006
+E070,Human Resources,"31,000",July 2023,active,E006
+E071,fin.,"98,000",November 2023,active,E006
+E072,IT,"159,000",March 2023,Active,E008
+E073,Finance,92k,Apr 2020,Active,E006
+E074,it,$52000,April 2020,Active,E009
+E075,IT,"34,000",February 2017,active,E010
+E076,hr,89k,April 2017,active,E010
+E077,HR,$65000,11/2022,active,E005
+E078,hr,72k,Nov 2017,Active,E009
+E079,Information Technology,176k,Jul 2023,ACTIVE ,E001
+E080,IT,$103000,Mar 2020,Active,E006
+E081,Finance,$70000,12/2017,active,E010
+E082,IT,"34,000",December 2015,Left,E007
+E083,IT,$145000,11/2015,Resigned,E006
+E084,Human Resources,$92000,11/2016,Active,E006
+E085,Finance,85k,02/2018,left,E002
+E086,hr,120k,Apr 2016,ACTIVE ,E009
+E087,HR,$114000,Jan 2017,Left,E004
+E088,it,"96,000",Dec 2019,Resigned,E008
+E089,Fin.,"132,000",12/2023,ACTIVE ,E008
+E090,Fin.,"64,000",November 2023,Active,E010
+E091,fin.,"177,000",October 2016,Left,E004
+E092,Finance,"91,000",September 2017,ACTIVE ,E005
+E093,Information Technology,"110,000",September 2018,Active,E003
+E094,HR,$70000,Nov 2023,active,E001
+E095,fin.,42k,10/2017,active,E005
+E096,fin.,31k,03/2016,Left,E001
+E097,Information Technology,$149000,12/2022,ACTIVE ,E010
+E098,Finance,"71,000",September 2022,active,E002
+E099,HR,$70000,September 2021,ACTIVE ,E009
+E100,IT,172k,09/2021,Active,E005

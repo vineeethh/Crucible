@@ -1,0 +1,161 @@
+loan,Member Email,out,back,genre
+1, ben.cruz@mail.test,2023-02-16,26 Mar 2023,"Science, Travel"
+2,JON.RAO@MAIL.TEST,2023-10-08,05 Nov 2023,"Crime, Science"
+3, jon.lee@mail.test,2023-08-21,17 Sep 2023,Crime & Travel
+4,asha.cruz@mail.test,2023-09-03,09 Oct 2023,Science
+5, ines.rao@mail.test,2023-04-14,21 May 2023,"Crime, Science"
+6,DINA.CRUZ@MAIL.TEST,2023-02-14,05 Mar 2023,Crime
+7,ASHA.LEE@MAIL.TEST,2023-05-01,04 May 2023,Crime & Science
+8,HUGO.KHAN@MAIL.TEST,2023-08-07,05 Sep 2023,Science
+9, jon.khan@mail.test,2023-04-18,23 Apr 2023,Travel
+10,farah.khan@mail.test,2023-04-30,25 May 2023,"Poetry, Science"
+11,INES.RAO@MAIL.TEST,2023-06-16,25 Jul 2023,Crime
+12,INES.RAO@MAIL.TEST,2023-03-14,24 Mar 2023,"Crime, Poetry"
+13,chen.lee@mail.test,2023-08-28,21 Sep 2023,Poetry & Travel
+14, chen.cruz@mail.test,2023-09-24,10 Oct 2023,Poetry & Travel
+15,asha.khan@mail.test,2023-01-18,02 Feb 2023,"Poetry, Travel"
+16, ben.rao@mail.test,2023-01-05,12 Jan 2023,Poetry & Travel
+17,HUGO.LEE@MAIL.TEST,2023-09-30,04 Oct 2023,Travel
+18,ines.rao@mail.test,2023-12-02,09 Dec 2023,Poetry
+19, dina.khan@mail.test,2023-08-08,30 Aug 2023,Travel
+20,hugo.cruz@mail.test,2023-06-16,still out,Travel
+21, farah.rao@mail.test,2023-12-21,20 Jan 2024,Science
+22,ben.khan@mail.test,2023-07-29,08 Aug 2023,"Crime, Science"
+23, farah.rao@mail.test,2023-05-13,20 May 2023,"Science, Travel"
+24,chen.cruz@mail.test,2023-01-16,,Poetry & Science
+25, gita.rao@mail.test,2023-10-08,09 Nov 2023,Crime
+26,gita.khan@mail.test,2023-05-14,25 May 2023,"Poetry, Travel"
+27, eli.khan@mail.test,2023-09-03,13 Sep 2023,"Crime, Poetry"
+28, jon.lee@mail.test,2023-10-29,05 Dec 2023,Travel
+29, chen.rao@mail.test,2023-10-28,28 Nov 2023,"Poetry, Travel"
+30, jon.lee@mail.test,2023-10-19,16 Nov 2023,Science
+31, jon.lee@mail.test,2023-07-16,10 Aug 2023,Science & Travel
+32,ines.khan@mail.test,2023-06-11,16 Jun 2023,Science
+33,gita.rao@mail.test,2023-01-14,21 Jan 2023,"Crime, Poetry"
+34,HUGO.KHAN@MAIL.TEST,2023-03-22,27 Mar 2023,Poetry
+35, chen.rao@mail.test,2023-09-26,19 Oct 2023,Travel
+36, guest36@mail.test,2023-02-12,15 Feb 2023,"Poetry, Travel"
+37, asha.rao@mail.test,2023-06-26,04 Jul 2023,Travel
+38, chen.cruz@mail.test,2023-02-12,18 Feb 2023,Crime
+39,GITA.RAO@MAIL.TEST,2023-01-22,19 Feb 2023,Poetry
+40,GITA.LEE@MAIL.TEST,2023-09-05,21 Sep 2023,Poetry & Travel
+41, ben.lee@mail.test,2023-05-28,04 Jun 2023,Travel
+42, guest42@mail.test,2023-01-20,19 Feb 2023,Science & Travel
+43,ben.cruz@mail.test,2023-02-03,02 Mar 2023,"Crime, Poetry"
+44,hugo.cruz@mail.test,2023-11-04,25 Nov 2023,"Poetry, Travel"
+45, eli.cruz@mail.test,2023-03-14,05 Apr 2023,Poetry & Travel
+46, hugo.lee@mail.test,2023-08-15,19 Aug 2023,"Crime, Poetry"
+47,gita.lee@mail.test,2023-05-06,16 May 2023,Science
+48,eli.khan@mail.test,2023-01-27,16 Feb 2023,"Poetry, Travel"
+49, ben.khan@mail.test,2023-08-16,21 Sep 2023,Science
+50, farah.rao@mail.test,2023-08-24,09 Sep 2023,Crime
+51,ELI.RAO@MAIL.TEST,2023-11-29,09 Dec 2023,Science
+52,ELI.KHAN@MAIL.TEST,2023-10-18,still out,"Poetry, Science"
+53, jon.lee@mail.test,2023-07-08,05 Aug 2023,"Crime, Poetry"
+54,dina.lee@mail.test,2023-08-11,still out,Science & Travel
+55,chen.khan@mail.test,2023-03-07,09 Apr 2023,Travel
+56, gita.cruz@mail.test,2023-04-04,17 Apr 2023,"Poetry, Science"
+57,ASHA.KHAN@MAIL.TEST,2023-08-17,21 Sep 2023,Crime & Travel
+58,DINA.KHAN@MAIL.TEST,2023-07-15,03 Aug 2023,"Science, Travel"
+59, gita.khan@mail.test,2023-06-12,21 Jun 2023,Crime & Poetry
+60, guest60@mail.test,2023-08-30,09 Sep 2023,Science & Travel
+61,ines.rao@mail.test,2023-04-02,25 Apr 2023,Crime & Science
+62,FARAH.RAO@MAIL.TEST,2023-06-21,,Travel
+63,INES.CRUZ@MAIL.TEST,2023-07-05,12 Aug 2023,Poetry
+64,chen.rao@mail.test,2023-10-18,12 Nov 2023,"Crime, Travel"
+65, farah.cruz@mail.test,2023-08-24,,Crime & Science
+66, dina.rao@mail.test,2023-12-28,03 Feb 2024,"Poetry, Travel"
+67,ben.lee@mail.test,2023-10-06,09 Oct 2023,Crime & Travel
+68, asha.rao@mail.test,2023-02-16,20 Mar 2023,Poetry & Travel
+69, farah.cruz@mail.test,2023-01-05,14 Jan 2023,Science
+70,chen.lee@mail.test,2023-10-06,13 Nov 2023,Poetry & Science
+71,JON.KHAN@MAIL.TEST,2023-04-24,,Crime & Science
+72,ines.lee@mail.test,2023-07-30,,Poetry
+73, ines.khan@mail.test,2023-01-06,06 Feb 2023,Crime
+74,chen.rao@mail.test,2023-07-04,29 Jul 2023,Poetry & Science
+75, dina.khan@mail.test,2023-12-25,still out,"Poetry, Travel"
+76, farah.lee@mail.test,2023-05-16,,"Crime, Poetry"
+77,farah.rao@mail.test,2023-10-28,05 Dec 2023,Crime
+78,ELI.CRUZ@MAIL.TEST,2023-10-24,08 Nov 2023,Crime & Travel
+79,eli.khan@mail.test,2023-08-23,02 Sep 2023,"Science, Travel"
+80, asha.rao@mail.test,2023-04-06,16 Apr 2023,Poetry
+81, gita.cruz@mail.test,2023-06-03,24 Jun 2023,"Crime, Travel"
+82,dina.rao@mail.test,2023-02-09,16 Mar 2023,Crime & Travel
+83, ben.rao@mail.test,2023-04-12,03 May 2023,Science
+84,GITA.KHAN@MAIL.TEST,2023-05-25,24 Jun 2023,Poetry
+85,BEN.RAO@MAIL.TEST,2023-04-17,15 May 2023,"Science, Travel"
+86, hugo.cruz@mail.test,2023-02-24,02 Apr 2023,Travel
+87,eli.lee@mail.test,2023-03-09,24 Mar 2023,Poetry
+88, jon.cruz@mail.test,2023-01-01,28 Jan 2023,"Poetry, Travel"
+89,FARAH.CRUZ@MAIL.TEST,2023-06-20,06 Jul 2023,Poetry & Science
+90, jon.khan@mail.test,2023-09-14,,"Poetry, Science"
+91,gita.khan@mail.test,2023-10-23,still out,Science & Travel
+92,jon.cruz@mail.test,2023-05-04,30 May 2023,"Crime, Travel"
+93,ines.lee@mail.test,2023-04-18,27 May 2023,Poetry & Travel
+94,ben.lee@mail.test,2023-05-12,18 May 2023,Science
+95,BEN.CRUZ@MAIL.TEST,2023-11-08,12 Nov 2023,Poetry
+96, gita.khan@mail.test,2023-04-28,04 Jun 2023,Poetry & Travel
+97,eli.khan@mail.test,2023-11-23,09 Dec 2023,Science
+98,jon.rao@mail.test,2023-09-10,17 Oct 2023,Crime & Science
+99,ines.rao@mail.test,2023-06-29,22 Jul 2023,Poetry
+100,hugo.lee@mail.test,2023-06-11,04 Jul 2023,Science
+101,INES.CRUZ@MAIL.TEST,2023-12-14,22 Jan 2024,"Poetry, Science"
+102, chen.khan@mail.test,2023-02-02,still out,Crime
+103, dina.rao@mail.test,2023-09-25,01 Oct 2023,Poetry
+104,ELI.CRUZ@MAIL.TEST,2023-08-02,25 Aug 2023,Travel
+105,GITA.KHAN@MAIL.TEST,2023-09-02,04 Oct 2023,"Crime, Travel"
+106,farah.rao@mail.test,2023-08-04,07 Sep 2023,"Crime, Poetry"
+107,farah.lee@mail.test,2023-12-24,07 Jan 2024,Poetry
+108, jon.lee@mail.test,2023-03-17,28 Mar 2023,"Poetry, Travel"
+109, eli.khan@mail.test,2023-07-25,23 Aug 2023,Travel
+110, gita.rao@mail.test,2023-02-23,20 Mar 2023,Travel
+111,CHEN.LEE@MAIL.TEST,2023-03-20,,"Science, Travel"
+112,ELI.LEE@MAIL.TEST,2023-09-14,18 Oct 2023,Poetry
+113,JON.RAO@MAIL.TEST,2023-09-22,still out,Science & Travel
+114,DINA.RAO@MAIL.TEST,2023-05-28,22 Jun 2023,Crime
+115,ASHA.CRUZ@MAIL.TEST,2023-03-27,,Crime & Travel
+116,GUEST116@MAIL.TEST,2023-09-07,27 Sep 2023,Poetry
+117,chen.lee@mail.test,2023-12-12,06 Jan 2024,Science
+118,farah.khan@mail.test,2023-01-16,12 Feb 2023,Crime
+119,GUEST119@MAIL.TEST,2023-09-27,27 Oct 2023,"Crime, Poetry"
+120, dina.khan@mail.test,2023-09-21,10 Oct 2023,"Poetry, Science"
+121,BEN.RAO@MAIL.TEST,2023-10-17,22 Oct 2023,"Crime, Poetry"
+122,ELI.LEE@MAIL.TEST,2023-06-09,still out,"Crime, Poetry"
+123,jon.rao@mail.test,2023-01-26,still out,"Poetry, Travel"
+124,GITA.LEE@MAIL.TEST,2023-01-25,21 Feb 2023,Crime & Poetry
+125, farah.rao@mail.test,2023-03-07,04 Apr 2023,"Poetry, Science"
+126, chen.lee@mail.test,2023-03-24,29 Mar 2023,"Crime, Science"
+127,guest127@mail.test,2023-04-08,13 Apr 2023,"Crime, Science"
+128,eli.khan@mail.test,2023-03-11,12 Mar 2023,Poetry
+129, asha.khan@mail.test,2023-04-18,24 Apr 2023,Poetry
+130,chen.cruz@mail.test,2023-04-20,still out,"Crime, Travel"
+131,GITA.RAO@MAIL.TEST,2023-06-27,09 Jul 2023,Travel
+132,FARAH.RAO@MAIL.TEST,2023-09-24,08 Oct 2023,Travel
+133,INES.KHAN@MAIL.TEST,2023-09-28,21 Oct 2023,Crime
+134, guest134@mail.test,2023-10-16,16 Nov 2023,"Poetry, Science"
+135,dina.cruz@mail.test,2023-03-17,15 Apr 2023,Poetry
+136,asha.lee@mail.test,2023-01-31,13 Feb 2023,Crime
+137,chen.khan@mail.test,2023-01-14,17 Jan 2023,Poetry
+138,HUGO.RAO@MAIL.TEST,2023-07-21,,Poetry
+139,BEN.CRUZ@MAIL.TEST,2023-01-25,10 Feb 2023,Crime & Poetry
+140, chen.cruz@mail.test,2023-02-22,19 Mar 2023,"Crime, Science"
+141,asha.lee@mail.test,2023-10-05,30 Oct 2023,Crime
+142,FARAH.RAO@MAIL.TEST,2023-11-12,05 Dec 2023,Poetry
+143,ines.cruz@mail.test,2023-04-16,22 May 2023,Science & Travel
+144, dina.khan@mail.test,2023-06-18,still out,Science & Travel
+145, asha.lee@mail.test,2023-07-11,26 Jul 2023,"Crime, Science"
+146,hugo.cruz@mail.test,2023-01-11,25 Jan 2023,Science & Travel
+147, guest147@mail.test,2023-09-13,still out,Science
+148,BEN.KHAN@MAIL.TEST,2023-04-03,11 Apr 2023,Travel
+149,gita.khan@mail.test,2023-07-20,09 Aug 2023,Crime
+150,INES.LEE@MAIL.TEST,2023-05-07,18 May 2023,Travel
+151,GUEST151@MAIL.TEST,2023-12-25,01 Jan 2024,Crime
+152, guest152@mail.test,2023-10-22,13 Nov 2023,Travel
+153,gita.cruz@mail.test,2023-12-28,01 Jan 2024,Crime & Travel
+154,farah.khan@mail.test,2023-09-07,08 Sep 2023,"Crime, Science"
+155,ELI.KHAN@MAIL.TEST,2023-04-22,09 May 2023,"Science, Travel"
+156, gita.cruz@mail.test,2023-07-24,25 Jul 2023,Science & Travel
+157,ines.rao@mail.test,2023-09-06,10 Oct 2023,Poetry
+158,GITA.KHAN@MAIL.TEST,2023-02-06,15 Mar 2023,Science
+159,jon.cruz@mail.test,2023-05-05,09 Jun 2023,"Crime, Poetry"
+160, ines.cruz@mail.test,2023-09-27,04 Oct 2023,"Crime, Science"
