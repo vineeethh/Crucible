@@ -87,13 +87,15 @@ of the data.
 
 | Solved | One prompt, words | Agent, words | One prompt, samples | Agent, samples |
 |---|---|---|---|---|
-| dabench (257) | 79.8% | 82.1% | 82.1% | 84.4% |
+| dabench (257) | 80.2% | 82.9% | 82.5% | 85.2% |
 | holdout2 (30), first run | 70.0% | 66.7% | 76.7% | 73.3% |
 
 No difference here is statistically significant (dabench, exact sign test:
-p = 0.36 and 0.31). Seeing more of the data helped both more than the agent's
+p = 0.28 and 0.23). Seeing more of the data helped both more than the agent's
 extra steps did. The agent was improved after some dabench failures were read,
-so its dabench scores are slightly flattering.
+so its dabench scores are slightly flattering. The dabench figures in this and
+the next two sections were regraded after a grader fix (see "Wrong answers that
+nothing flagged"), which added 1 to 2 questions to every run.
 
 ### Solving twice
 
@@ -103,10 +105,10 @@ on new data. The three messy sets are counted at both `--show` levels.
 
 | Rule | dabench: right / wrong / declined | messy sets: right / wrong / declined |
 |---|---|---|
-| First answer only | 212 / 36 / 9 | 139 / 9 / 14 |
-| A third solution picks one | 210 / 37 / 10 | 136 / 11 / 15 |
-| Keep the first only if a third confirms it | 207 / 32 / 18 | 132 / 5 / 25 |
-| **Send to review (what `--twice` does)** | 207 / 25 / 25 | 129 / 4 / 29 |
+| First answer only | 214 / 34 / 9 | 139 / 9 / 14 |
+| A third solution picks one | 212 / 35 / 10 | 136 / 11 / 15 |
+| Keep the first only if a third confirms it | 209 / 30 / 18 | 132 / 5 / 25 |
+| **Send to review (what `--twice` does)** | 209 / 23 / 25 | 129 / 4 / 29 |
 
 Most wrong answers left are ones both programs gave: one model repeats its own
 mistakes.
@@ -114,19 +116,49 @@ mistakes.
 ### Another model for the second program
 
 Other models wrote only the second program, against the same recorded first
-answers by DeepSeek (311 questions with sample rows; 41 first answers wrong,
-270 right). One run each, no repairs, reasoning off.
+answers by DeepSeek (311 questions with sample rows; 39 first answers wrong,
+272 right). One run each, no repairs, reasoning off.
 
 | Second program by | Wrong caught | Right sent to review | Right when answered |
 |---|---|---|---|
-| DeepSeek V4.1 Flash (same model) | 15 of 41 | 10 of 270 | 90.9% |
-| GPT-6 Luna | 17 of 41 | 24 of 270 | 91.1% |
-| Claude Haiku 5.5 | 13 of 41 | 21 of 270 | 89.9% |
-| Qwen4 35B A3B | 12 of 41 | 20 of 270 | 89.6% |
+| DeepSeek V4.1 Flash (same model) | 15 of 39 | 10 of 272 | 91.6% |
+| GPT-6 Luna | 17 of 39 | 24 of 272 | 91.9% |
+| Claude Haiku 5.5 | 13 of 39 | 21 of 272 | 90.6% |
+| Qwen4 35B A3B | 12 of 39 | 20 of 272 | 90.3% |
 
 So the second program stays with the same model: another one at
 least doubles the needless reviews for about the same number of catches. No
-model flagged 17 of the 41 wrong answers.
+model flagged 15 of the 39 wrong answers.
+
+### Wrong answers that nothing flagged
+
+Before the grader fix there were 17. Each was read, and the 16 from dabench were
+recomputed with separate code. Only one is a clear mistake in the analysis.
+
+| What happened | Questions | Which |
+|---|---|---|
+| Right, misread by our grader (`true` for "true", `null` for "nan"); fixed | 2 | 554, 668 |
+| Right value, wrong shape: a bare value, or one nested too deep | 7 | 25, 57, 69, 324, 492, 658, 729 |
+| The published label contradicts the question or the file | 5 | 8, 273, 361, 572, 662 |
+| Label not reproduced; our figures hold when blank cells are dropped | 2 | 297, 300 |
+| Real mistake: loans lost in a join nobody asked for, "still out" not seen as unreturned | 1 | holdout2 library-unreturned |
+
+The labels in the third row: 8 uses the sample deviation where the question asks
+for the population one; 273 is a cut-off `[`; 361 says 0 outliers where there are
+97; 572 gives a full date where the format asks for YYYY-MM; 662 says 1.31 where
+the median is 1.301.
+
+Shape mistakes still count as wrong, for both solvers. Counting them as right would
+give 87.5% for the agent and 83.7% for one prompt (dabench, sample rows).
+
+### European files
+
+`crucible.domain.standard_csv` rewrites files separated by ";", tabs or "|", and
+their decimal commas, before anything reads them. The four holdout2 questions on
+such a file were refused before. Now the agent gets 24 of 24 (three runs at each
+`--show` level), and so does one prompt, which is told the same facts about the
+raw file. The table above keeps the first run. These questions prompted the
+change, so they show that it works, not how well it does on unseen files.
 
 ## Limits
 

@@ -53,6 +53,12 @@ def test_dabench_needs_every_sub_answer() -> None:
     assert dabench._grade({"abstain": "x"}, labels) == ABSTAIN
 
 
+def test_dabench_reads_json_spellings_of_true_and_nan() -> None:
+    assert dabench._same(True, "true") and dabench._same(False, "False")
+    assert not dabench._same(True, "false") and not dabench._same(True, "1")
+    assert dabench._same(None, "nan") and not dabench._same(None, "0")
+
+
 def test_dabench_accepts_a_list_for_a_comma_separated_label() -> None:
     assert dabench._same(["a", 9.0], "a, 9.00")
     assert dabench._same([], "")

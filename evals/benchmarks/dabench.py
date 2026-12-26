@@ -25,6 +25,11 @@ def _same(got: object, want: str) -> bool:
     if isinstance(got, list):
         parts = [p.strip() for p in want.split(",")] if want.strip() else []
         return len(got) == len(parts) and all(map(_same, got, parts))
+    # JSON writes these two its own way: true for "True", null for "nan".
+    if isinstance(got, bool):
+        return str(got).lower() == want.strip().lower()
+    if got is None:
+        return want.strip().lower() == "nan"
     if str(got).strip() == want.strip():
         return True
     try:
