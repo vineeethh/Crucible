@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import asyncio
 
-from crucible.agent import ColumnView, DatasetView, FakeModel, ModelRole, run_to_completion
+from crucible.agent import (
+    ColumnView,
+    DatasetView,
+    FakeModel,
+    GeneratedCode,
+    ModelRole,
+    prompts,
+    run_to_completion,
+)
 from crucible.agent.repair_errors import describe_error
 from crucible.execution import ExecutionLimits, ExitClass
 from tests.support.agent_fakes import exec_result
@@ -91,3 +99,9 @@ def test_repair_is_told_the_real_error() -> None:
     )
     assert "KeyError: 'Amount'" in _Capture.seen
     assert "program exited 1" in _Capture.seen
+
+
+def test_repair_prompt_names_the_fields_the_parser_needs() -> None:
+    prompt = prompts.render_repair("x = 1", "KeyError: 'a'")
+    for field in GeneratedCode.model_fields:
+        assert f'"{field}"' in prompt

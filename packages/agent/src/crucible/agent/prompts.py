@@ -19,7 +19,7 @@ from itertools import groupby, zip_longest
 from crucible.agent.state import ColumnView
 
 PLANNER_PROMPT_VERSION = "planner@4"
-CODER_PROMPT_VERSION = "coder@4"
+CODER_PROMPT_VERSION = "coder@5"
 
 _SUPPORTED_OPS = (
     "sum, mean, count, count_distinct, missing_count, max_by_group, min_by_group, "
@@ -248,5 +248,8 @@ def render_repair(prior_code: str, error: str) -> str:
         "it to make the error go away, including when the error is that the "
         "value is not a number.\n\n"
         f"Previous program:\n{prior_code}\n\nError:\n{error}\n\n"
-        "Return only the JSON with the corrected program source."
+        "Respond with a single JSON object, no markdown fences, no other text, using "
+        "exactly these fields:\n"
+        '  "source": the complete corrected Python program, as one string\n'
+        '  "explanation": one short sentence describing the fix'
     )

@@ -42,7 +42,7 @@ def _answer(plan: AnalysisPlan, result: dict[str, object], columns: list[str]) -
 
 def test_prompt_versions() -> None:
     assert prompts.PLANNER_PROMPT_VERSION == "planner@4"
-    assert prompts.CODER_PROMPT_VERSION == "coder@4"
+    assert prompts.CODER_PROMPT_VERSION == "coder@5"
 
 
 def test_planner_prompt_describes_filter() -> None:
