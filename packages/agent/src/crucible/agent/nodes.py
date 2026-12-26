@@ -9,7 +9,7 @@ they hold no infrastructure references of their own.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from crucible.agent import free_form, policy, prompts
 from crucible.agent.cache import compute_cache_key, config_signature, question_sha256
@@ -35,7 +35,7 @@ from crucible.agent.schemas import (
     VerificationVector,
 )
 from crucible.agent.state import AgentState, ExecutionEvidence, Node, TerminalReason
-from crucible.domain import FailureCategory
+from crucible.domain import FailureCategory, standard_csv
 from crucible.execution import (
     DatasetInput,
     ExecutionLimits,
@@ -72,6 +72,29 @@ class AgentContext:
     profile_words: bool = False
     # Solve free-form questions a second time and compare the answers.
     solve_twice: bool = False
+    # What was assumed to read each file that is not in the usual CSV form.
+    file_notes: list[str] = field(default_factory=list, init=False)
+
+    def __post_init__(self) -> None:
+        """Rewrite European-style CSV files once, so the profile, every program
+        and every re-run read the same bytes. Hashes stay those of the upload."""
+        self.dataset_bytes = self._standard(
+            self.dataset.filename, self.dataset.media_type, self.dataset_bytes
+        )
+        self.extra_files = tuple(
+            replace(f, content=self._standard(f.filename, f.media_type, f.content))
+            if f.content
+            else f
+            for f in self.extra_files
+        )
+
+    def _standard(self, name: str, media_type: str, data: bytes) -> bytes:
+        if media_type == "application/vnd.apache.parquet":
+            return data
+        data, note = standard_csv(data)
+        if note:
+            self.file_notes.append(f"In {name}, {note}.")
+        return data
 
     @property
     def files(self) -> tuple[DatasetInput, ...]:
@@ -823,6 +846,8 @@ class AgentNodes:
             image_ref=ev.image_ref,
         )
         state.answer = build_answer(plan=state.plan, result=result, provenance=provenance)
+        if self.ctx.file_notes:
+            state.answer.limitations = " ".join([*self.ctx.file_notes, state.answer.limitations])
         return NodeResult(Node.OUTPUT_GUARD)
 
     async def output_guard(self, state: AgentState) -> NodeResult:

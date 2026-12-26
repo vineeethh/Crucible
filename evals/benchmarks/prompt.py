@@ -12,6 +12,7 @@ import polars as pl
 from crucible.agent import build_manifest, free_form, prompts
 from crucible.agent.csv_text import name_columns_like_pandas
 from crucible.agent.state import ColumnView
+from crucible.domain import standard_csv
 from crucible.execution import DatasetInput
 
 INSTRUCTION = """Write one Python program that answers a question about data files.
@@ -26,10 +27,20 @@ write {"abstain": "<reason>"} instead.
 - Reply with the program only, in one ```python block."""
 
 
+def _file_form(files: Sequence[DatasetInput]) -> str:
+    """The agent's files are rewritten to plain CSV for it. One prompt gets the
+    raw file, so it is told what the agent's reader found out."""
+    return "".join(
+        f"\n\nIn the raw file {f.safe_name}, {note}."
+        for f in files
+        if (note := standard_csv(f.content or b"")[1])
+    )
+
+
 def describe_files(files: Sequence[DatasetInput]) -> tuple[str, tuple[str, ...]]:
     try:
         columns = [c for f in build_manifest(files) for c in f.columns]
-        return prompts._schema_block(columns), tuple(c.name for c in columns)
+        return prompts._schema_block(columns) + _file_form(files), tuple(c.name for c in columns)
     except ValueError:
         # Not UTF-8, or rows of uneven length: still name the columns.
         views: list[ColumnView] = []
@@ -84,4 +95,4 @@ def show_data(prompt: str, files: Sequence[DatasetInput], show: str) -> str:
         "In a format such as `₹9,999.9`, 9 stands for digits; A, a and Aa stand for hidden words, "
         "and any other word is shown as it is. The notes were computed from the whole file."
     )
-    return prompt.replace(plain, f"{legend}\n\n{text}")
+    return prompt.replace(plain, f"{legend}\n\n{text}{_file_form(files)}")

@@ -42,6 +42,7 @@ from crucible.domain.identity import (
     Role,
 )
 from crucible.domain.ids import new_id, uuid7
+from crucible.domain.regional_csv import standard_csv
 from crucible.domain.runs import (
     ACTIVE_RUN_STATES,
     MAX_QUESTION_CHARS,
@@ -109,5 +110,6 @@ __all__ = [
     "can_transition",
     "check_upload_policy",
     "new_id",
+    "standard_csv",
     "uuid7",
 ]

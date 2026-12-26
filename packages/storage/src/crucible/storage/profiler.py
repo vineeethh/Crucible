@@ -18,6 +18,7 @@ from crucible.domain import (
     MAX_ROWS,
     ColumnProfile,
     DatasetProfile,
+    standard_csv,
 )
 
 _MAX_SAMPLE_CHARS = 64
@@ -57,10 +58,11 @@ def profile_bytes(data: bytes, *, content_type: str) -> DatasetProfile | Profile
 
 
 def _read(data: bytes, content_type: str) -> pl.DataFrame:
-    buf = io.BytesIO(data)
     if content_type == "application/vnd.apache.parquet":
-        return pl.read_parquet(buf)
-    return pl.read_csv(buf, infer_schema_length=10_000, try_parse_dates=True)
+        return pl.read_parquet(io.BytesIO(data))
+    # The agent rewrites the file the same way, so both see the same columns.
+    data, _ = standard_csv(data)
+    return pl.read_csv(io.BytesIO(data), infer_schema_length=10_000, try_parse_dates=True)
 
 
 def _column_profile(frame: pl.DataFrame, name: str) -> ColumnProfile:

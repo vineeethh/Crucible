@@ -11,8 +11,11 @@ from __future__ import annotations
 import csv
 import io
 
+from crucible.domain import standard_csv
+
 
 def normalise_csv(data: bytes) -> bytes:
+    data, _ = standard_csv(data)
     if b"\r" in data and b"\n" not in data:
         data = data.replace(b"\r", b"\n")
     try:
