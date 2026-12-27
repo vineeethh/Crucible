@@ -20,7 +20,7 @@ from crucible.agent.prompts import _samples_block
 from crucible.agent.schemas import AnalysisPlan, AnswerKind, Operation, PlanStep
 from crucible.agent.state import ColumnView, FileManifest
 
-PROMPT_VERSION = "free-form@4"
+PROMPT_VERSION = "free-form@5"
 TOOLKIT = Path(__file__).with_name("toolkit.py").read_text(encoding="utf-8")
 TOOLKIT_LINES = TOOLKIT.count("\n")
 
@@ -73,7 +73,8 @@ it is known
   join(left, right, left_on, right_on, how="inner")
   answer(value, columns=["a", "b"])   give the final answer and stop
   decline(reason)     stop, because the data cannot give an answer
-pandas is imported as pd and numpy as np. Nothing else may be read or written.
+pandas is imported as pd and numpy as np; scipy and scikit-learn are installed too. No other file \
+may be read or written.
 
 Rules:
 - Values a helper cannot read become NaN and are counted, and an answer with unread values is \

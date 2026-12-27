@@ -11,12 +11,13 @@ FROM python:3.12-slim-bookworm
 
 # Preinstalled, allowlisted analytical libraries. No compilers, no build tools,
 # nothing that fetches at run time. Polars is a single self-contained wheel;
-# pandas and numpy are for free-form programs.
+# pandas, numpy, scipy and scikit-learn are for free-form programs.
 # Two RUN steps deliberately: `A && B || true` in one shell command masks a
 # failed A (pip install) behind the `|| true` meant only for B (cache purge),
 # due to left-to-right &&/|| precedence — a transient network failure during
 # `pip install` would silently produce an image with no polars in it at all.
-RUN pip install --no-cache-dir --only-binary=:all: "polars==1.17.1" "pandas==2.2.3" "numpy==2.1.3"
+RUN pip install --no-cache-dir --only-binary=:all: \
+    "polars==1.17.1" "pandas==2.2.3" "numpy==2.1.3" "scipy==1.14.1" "scikit-learn==1.5.2"
 RUN pip cache purge || true
 
 # Non-root identity baked into the image; the host also passes --user as a

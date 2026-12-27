@@ -147,3 +147,15 @@ answer([t.sum(), w.sum()])
 def test_the_profile_uses_the_column_names_load_gives(run_program, raw: bytes) -> None:  # type: ignore[no-untyped-def]
     names = _value(run_program, "answer(list(load().columns))\n", raw)["value"]
     assert pl.read_csv(name_columns_like_pandas(raw)).columns == names
+
+
+def test_statistics_libraries_run_within_the_limits(run_program) -> None:  # type: ignore[no-untyped-def]
+    r = _value(
+        run_program,
+        "from scipy import stats\n"
+        "from sklearn.linear_model import LogisticRegression\n"
+        "x = pd.DataFrame({'x': range(40)})\n"
+        "model = LogisticRegression().fit(x, x.x >= 20)\n"
+        "answer([float(stats.pearsonr(x.x, x.x)[0]), float(model.score(x, x.x >= 20))])",
+    )
+    assert r["value"] == pytest.approx([1.0, 1.0])
