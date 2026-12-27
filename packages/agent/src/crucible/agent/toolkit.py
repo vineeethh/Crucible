@@ -21,7 +21,82 @@ _DIR = _os.environ["CRUCIBLE_DATASET_DIR"]
 _OUT = _os.environ["CRUCIBLE_RESULT_PATH"]
 _MISSING = {"", "-", "--", "?", "n/a", "na", "nan", "null", "none", "nil", "#n/a"}
 _loss: dict = {}
+_ignored: dict = {}
 _facts: dict = {"no_match": []}
+
+
+_UNITS = set(
+    [
+        "k",
+        "m",
+        "mn",
+        "bn",
+        "l",
+        "lac",
+        "lakh",
+        "lakhs",
+        "cr",
+        "crore",
+        "crores",
+        "thousand",
+        "million",
+        "billion",
+        "h",
+        "hr",
+        "hrs",
+        "hour",
+        "hours",
+        "min",
+        "mins",
+        "minute",
+        "minutes",
+        "s",
+        "sec",
+        "secs",
+        "second",
+        "seconds",
+        "d",
+        "day",
+        "days",
+        "week",
+        "weeks",
+        "month",
+        "months",
+        "year",
+        "years",
+        "yr",
+        "yrs",
+        "am",
+        "pm",
+        "mg",
+        "g",
+        "kg",
+        "lb",
+        "lbs",
+        "oz",
+        "mm",
+        "cm",
+        "km",
+        "ft",
+        "in",
+        "mi",
+        "ml",
+        "kw",
+        "kwh",
+        "mwh",
+        "wh",
+    ]
+)
+
+
+def _is_unit(m):
+    word, before = m[0].casefold(), m.string[: m.start()].rstrip()[-1:]
+    after = m.string[m.end() :].lstrip(" .")[:1]
+    return (
+        (word in _UNITS and before == "9")
+        or (word in ("c", "f") and before == "°")
+        or (word in {"usd", "eur", "gbp", "inr", "jpy", "rs"} and "9" in (before, after))
+    )
 
 
 def shape_of(text):
@@ -30,7 +105,11 @@ def shape_of(text):
     text = _re.sub(r"\d{4}(?!\d)", "\1", text)
     text = _re.sub(r"\d+", "9", text).replace("\0", "9,999").replace("\1", "9999")
     text = _re.sub(
-        r"[^\W\d_]+", lambda m: "A" if m[0].isupper() else "a" if m[0].islower() else "Aa", text
+        r"[^\W\d_]+",
+        lambda m: (
+            m[0] if _is_unit(m) else "A" if m[0].isupper() else "a" if m[0].islower() else "Aa"
+        ),
+        text,
     )
     return text[:24]
 
@@ -46,6 +125,21 @@ def _note_loss(name, lost, total, units=False, order=False):
             _loss[str(name)]["order"] = True
     else:
         _loss.pop(str(name), None)  # a later, better reading replaces an earlier one
+
+
+def _note_ignored(name, unread, ignore, total):
+    """What the program chose to leave out is reported too: `ignore` is a claim
+    that values carry no information, and the claim can be wrong."""
+    left_out = [str(v) for v in unread if shape_of(v) in ignore]
+    if left_out:
+        _ignored[str(name)] = {
+            "left_out": len(left_out),
+            "of": int(total),
+            "shapes": sorted({shape_of(v) for v in left_out})[:3],
+            "with_digits": sum(any(ch.isdigit() for ch in v) for v in left_out),
+        }
+    else:
+        _ignored.pop(str(name), None)
 
 
 def _key(value):
@@ -139,6 +233,7 @@ def number(s, units=None, ignore=()):
         read = {v: r if r and not any(r[1]) else None for v, r in read.items()}
     lost = [v for v in known if read[v] is None and shape_of(v) not in ignore]
     _note_loss(s.name, lost, len(known), units=mixed)
+    _note_ignored(s.name, [v for v in known if read[v] is None], ignore, len(known))
     return s.map(lambda v: read[str(v)][0] if read.get(str(v)) else np.nan).astype(float)
 
 
@@ -171,6 +266,7 @@ def duration(s, ignore=()):
     done = {v: read(v) for v in known.unique()}
     lost = [v for v in known if done[v] is None and shape_of(v) not in ignore]
     _note_loss(s.name, lost, len(known))
+    _note_ignored(s.name, [v for v in known if done[v] is None], ignore, len(known))
     return s.map(lambda v: np.nan if done.get(str(v)) is None else done[str(v)]).astype(float)
 
 
@@ -214,6 +310,7 @@ def date(s, day_first=None, ignore=()):
         len(known),
         order=day_first is None and bool(split),
     )
+    _note_ignored(s.name, [v for v in known if done[v] is pd.NaT], ignore, len(known))
     return _to_datetime(s.map(lambda v: done.get(str(v), pd.NaT)))
 
 
@@ -343,6 +440,7 @@ def answer(value, columns=()):
             "operation": "custom",
             "columns_used": [str(c) for c in columns],
             "data_loss": loss,
+            "ignored": [{"column": c, **facts} for c, facts in _ignored.items()],
             **_facts,
         }
     )

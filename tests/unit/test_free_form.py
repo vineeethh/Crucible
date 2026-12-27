@@ -35,7 +35,13 @@ FILE = DatasetInput("v.csv", "text/csv", "s", CSV)
     ("text", "shape"),
     [
         ("₹4,131.06", "₹9,999.9"),
-        ("1,234.5 kWh", "9,999.9 Aa"),
+        ("1,234.5 kWh", "9,999.9 kWh"),
+        ("39k", "9k"),
+        ("21.5°C", "9.9°C"),
+        ("Rs. 40", "Rs. 9"),
+        ("12B", "9A"),  # a flat number, not a unit
+        ("C 4", "A 9"),
+        ("min age", "a a"),
         ("2024-03-07", "9999-9-9"),
         ("07 Apr 2024", "9 Aa 9999"),
         ("4/5", "9/9"),
@@ -189,6 +195,12 @@ class _Sandbox:
             "columns_used": ["fee"],
             "data_loss": [] if good else loss,
         }
+        if "IGNORE" in request.program.source:
+            n = 40 if request.program.source.endswith("MANY") else 1
+            item = {"column": "fee", "left_out": n, "of": 100, "shapes": ["9a"], "with_digits": n}
+            result |= {"data_loss": [], "ignored": [item]}
+        if request.program.source.endswith("EMPTY"):
+            result |= {"data_loss": [], "value": None}
         return dataclasses.replace(base, result=result)
 
 
@@ -245,6 +257,22 @@ def test_a_lossy_answer_is_never_given() -> None:
     assert trace.state.answer is None
 
 
+def test_values_the_program_chose_to_ignore_are_not_hidden() -> None:
+    trace, _, _ = _run("IGNORE FEW")
+    assert trace.state.answer is not None and trace.state.verification is not None
+    assert any("1 of 100 values in 'fee'" in r for r in trace.state.verification.reasons)
+
+    trace, _, _ = _run("IGNORE MANY")
+    assert trace.state.answer is None and trace.state.verification is not None
+    assert any("40 of 100 values in 'fee'" in r for r in trace.state.verification.reasons)
+
+
+def test_an_empty_answer_is_declined_and_not_put_up_for_approval() -> None:
+    trace, _, _ = _run("EMPTY")
+    assert trace.state.terminal_reason is not None
+    assert "no answer could be computed" in (trace.state.detail or "")
+
+
 def test_menu_plans_are_untouched() -> None:
     plan = AnalysisPlan.model_validate({"operation": "count", "answer_kind": "integer_scalar"})
     assert plan.approach == []
@@ -274,12 +302,12 @@ def test_a_missing_part_of_a_named_answer_is_a_doubt() -> None:
 
 
 def test_words_are_shown_only_when_asked_for() -> None:
-    content = b"d\n1h 20m\n2h 5m\n3h 10m\n"
+    content = b"d\n1h or 20m\n2h or 5m\n3h or 10m\n"
     file = DatasetInput("t.csv", "text/csv", hashlib.sha256(content).hexdigest(), content)
     masked = build_manifest([file])[0].columns[0].note or ""
     shown = build_manifest([file], words=True)[0].columns[0].note or ""
-    assert "9h 9m" not in masked
-    assert "9h 9m" in shown
+    assert "`9h a 9m`" in masked
+    assert "`9h or 9m`" in shown
     assert "20" not in shown
 
 

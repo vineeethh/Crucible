@@ -104,12 +104,36 @@ answer(pd.to_numeric(d.fee, errors="coerce").sum())
     assert r["data_loss"] == [{"column": "fee", "lost": 1, "of": 2, "shapes": ["₹9,999.9"]}]
 
 
+def test_ignored_values_are_reported(run_program) -> None:  # type: ignore[no-untyped-def]
+    body = """
+pay = pd.Series(["10", "20", "3 to 4", "unknown", None], name="pay")
+answer(number(pay, ignore=[shape_of("3 to 4"), "a"]).sum())
+"""
+    r = _value(run_program, body)
+    assert (r["value"], r["data_loss"]) == (30, [])
+    assert r["ignored"] == [
+        {"column": "pay", "left_out": 2, "of": 4, "shapes": ["9 a 9", "a"], "with_digits": 1}
+    ]
+
+
 def test_decline(run_program) -> None:  # type: ignore[no-untyped-def]
     assert _value(run_program, "decline('no such column')\n")["declined"] == "no such column"
 
 
 def test_shapes_agree_with_the_host(run_program) -> None:  # type: ignore[no-untyped-def]
-    texts = ["₹4,131.06", "1,234.5 kWh", "07 Apr 2024", "a-B 12345", "4/5"]
+    texts = [
+        "39k",
+        "-3.5 °F",
+        "Rs. 40",
+        "EUR 5",
+        "12B",
+        "2 h 5 min",
+        "₹4,131.06",
+        "1,234.5 kWh",
+        "07 Apr 2024",
+        "a-B 12345",
+        "4/5",
+    ]
     r = _value(run_program, f"answer([shape_of(t) for t in {texts!r}])\n")
     assert r["value"] == [shape_of(t) for t in texts]
 

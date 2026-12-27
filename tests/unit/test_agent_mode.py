@@ -114,7 +114,12 @@ class _Values:
 
     async def execute(self, request: ExecutionRequest):  # type: ignore[no-untyped-def]
         value = json.loads(request.program.source.removeprefix(free_form.TOOLKIT))
-        result = {"operation": "custom", "columns_used": ["fee"], "data_loss": [], "value": value}
+        result = {
+            "operation": "custom",
+            "columns_used": ["fee", "made up"],
+            "data_loss": [],
+            "value": value,
+        }
         return dataclasses.replace(exec_result(value=0), result=result)
 
 
@@ -170,6 +175,7 @@ def test_a_reviewer_sees_both_answers_and_can_approve() -> None:
     assert done == "answered"
     answer, _ = store.results["r"]
     assert answer is not None and answer["value"] == 5
+    assert answer["provenance"]["columns_used"] == ["fee"]  # not "made up"
 
 
 def test_the_database_accepts_every_step_the_agent_records() -> None:

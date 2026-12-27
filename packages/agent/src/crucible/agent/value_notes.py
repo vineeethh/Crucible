@@ -5,8 +5,8 @@ Sample rows would tell it, but put untrusted text into the prompt (threat T2).
 These notes sit in between: digits become 9 and letters become A or a, so
 "₹4,131.06" is shown as "₹9,999.9". Counts are aggregates over the column.
 
-Masking has a price: "1h 20m" becomes "9a 9a", and nobody can tell hours from
-minutes. With `words=True` single words are left readable ("9h 9m", "absent"),
+Well-known units next to a number stay ("9h 9m"). With `words=True` other single
+words are left readable too ("absent"),
 and columns whose few labels repeat list them, digits included ("Year 10").
 Other numbers stay masked and long text is never shown, but labels are data, so
 this is the caller's choice to make.
@@ -29,6 +29,82 @@ _SEPARATORS = re.compile(r"[,;|/]")
 _MAX_SHAPE_CHARS = 24
 _LEADING_ZERO = re.compile(r"0\d+")
 _LETTERS = re.compile(r"[^\W\d_]+")
+# Units of measurement are not data about anyone, and without them "39k" looks like
+# a code. They stay readable, but only next to a number.
+_UNITS = frozenset(
+    [
+        "k",
+        "m",
+        "mn",
+        "bn",
+        "l",
+        "lac",
+        "lakh",
+        "lakhs",
+        "cr",
+        "crore",
+        "crores",
+        "thousand",
+        "million",
+        "billion",
+        "h",
+        "hr",
+        "hrs",
+        "hour",
+        "hours",
+        "min",
+        "mins",
+        "minute",
+        "minutes",
+        "s",
+        "sec",
+        "secs",
+        "second",
+        "seconds",
+        "d",
+        "day",
+        "days",
+        "week",
+        "weeks",
+        "month",
+        "months",
+        "year",
+        "years",
+        "yr",
+        "yrs",
+        "am",
+        "pm",
+        "mg",
+        "g",
+        "kg",
+        "lb",
+        "lbs",
+        "oz",
+        "mm",
+        "cm",
+        "km",
+        "ft",
+        "in",
+        "mi",
+        "ml",
+        "kw",
+        "kwh",
+        "mwh",
+        "wh",
+    ]
+)
+_CURRENCIES = frozenset(["usd", "eur", "gbp", "inr", "jpy", "rs"])
+
+
+def _is_unit(m: re.Match[str]) -> bool:
+    word = m[0].casefold()
+    before = m.string[: m.start()].rstrip()[-1:]
+    after = m.string[m.end() :].lstrip(" .")[:1]
+    return (
+        (word in _UNITS and before == "9")
+        or (word in ("c", "f") and before == "°")
+        or (word in _CURRENCIES and "9" in (before, after))
+    )
 
 
 def shape_of(text: str, *, words: bool = False) -> str:
@@ -39,7 +115,7 @@ def shape_of(text: str, *, words: bool = False) -> str:
     text = _LETTERS.sub(
         lambda m: (
             m[0]
-            if words and len(m[0]) <= _MAX_WORD_CHARS
+            if (words and len(m[0]) <= _MAX_WORD_CHARS) or _is_unit(m)
             else "A"
             if m[0].isupper()
             else "a"

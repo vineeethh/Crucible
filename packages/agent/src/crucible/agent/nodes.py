@@ -619,6 +619,15 @@ class AgentNodes:
                 exploded += doubts  # worth one more look
             else:
                 limitations = doubts  # looked again and stayed: report it
+            dropped, serious = free_form.left_out(result)
+            limitations.extend(dropped)
+            if serious and state.revision_count == 0:
+                exploded += [
+                    f"{note}. They contain digits, so convert that form instead of ignoring it"
+                    for note in serious
+                ]
+            elif serious:
+                suspicious.append("a person must decide whether the values left out matter")
             keys = result.get("keys_by_number")
             if isinstance(keys, list):
                 limitations.append(
@@ -696,22 +705,22 @@ class AgentNodes:
                 if not seen_before
                 else "the same verification failure recurred after a revision"
             ) + "; routed to human review"
-            self._show_reviewer(state)
-            return NodeResult(Node.HUMAN_REVIEW)
+            return self._to_reviewer(state)
 
         if vector.decision is VerificationDecision.REVIEW:
-            self._show_reviewer(state)
-            return NodeResult(Node.HUMAN_REVIEW)
+            return self._to_reviewer(state)
         return self._abstain(state, "verification did not meet the answer threshold")
 
-    @staticmethod
-    def _show_reviewer(state: AgentState) -> None:
+    def _to_reviewer(self, state: AgentState) -> NodeResult:
         """A person can only approve an answer they can see, and a run in review
-        has no answer yet."""
+        has no answer yet. With nothing to approve, the run is declined."""
         if state.plan is None or state.plan.operation is not Operation.CUSTOM:
-            return
+            return NodeResult(Node.HUMAN_REVIEW)
         assert state.last_execution is not None and state.verification is not None
         value = free_form.fit_names((state.last_execution.result or {}).get("value"), state.plan)
+        if value is None:
+            why = state.critique_history[-1] if state.critique_history else "the result was empty"
+            return self._abstain(state, f"no answer could be computed: {why}")
         shown = json.dumps(value, default=str, ensure_ascii=False)[:_MAX_SHOWN]
         state.verification.reasons.append(f"approving gives this answer: {shown}")
         second = state.solutions[1] if len(state.solutions) > 1 else None
@@ -719,6 +728,7 @@ class AgentNodes:
             other = second.get("declined") or second.get("value")
             shown = json.dumps(other, default=str, ensure_ascii=False)[:_MAX_SHOWN]
             state.verification.reasons.append(f"the second program gave: {shown}")
+        return NodeResult(Node.HUMAN_REVIEW)
 
     async def _solve_again(self, state: AgentState) -> dict[str, object] | None:
         """The result of a second solution, or None if it gave nothing usable."""
@@ -756,6 +766,7 @@ class AgentNodes:
         if not ran.ok or ran.result is None:
             return None
         faults, _ = free_form.check_result(ran.result, state.manifest)
+        faults += free_form.left_out(ran.result)[1]
         # A program that dropped values or gave nothing is no evidence either way.
         return None if faults else ran.result
 
@@ -885,6 +896,10 @@ class AgentNodes:
         raw_cols = result.get("columns_used")
         source_cols = raw_cols if isinstance(raw_cols, list) else state.plan.referenced_columns
         columns = [str(c) for c in source_cols]
+        if state.plan.operation is Operation.CUSTOM:
+            # The program names these itself, and may name its results instead.
+            known = {c.name.strip() for c in state.profile}
+            columns = [c for c in columns if c in known] or state.plan.referenced_columns
         provenance = Provenance(
             dataset_version_id=state.dataset_version_id,
             dataset_sha256=state.dataset_sha256,

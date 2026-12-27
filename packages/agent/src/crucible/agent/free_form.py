@@ -20,7 +20,7 @@ from crucible.agent.prompts import _samples_block
 from crucible.agent.schemas import AnalysisPlan, AnswerKind, Operation, PlanStep
 from crucible.agent.state import ColumnView, FileManifest
 
-PROMPT_VERSION = "free-form@5"
+PROMPT_VERSION = "free-form@6"
 TOOLKIT = Path(__file__).with_name("toolkit.py").read_text(encoding="utf-8")
 TOOLKIT_LINES = TOOLKIT.count("\n")
 
@@ -33,7 +33,8 @@ def program_source(code: str) -> str:
 _PLANNER = """You plan the analysis of tabular data files. Another step writes the code.
 
 You see how values are written, not the values: in a format such as `₹9,999.9`, 9 stands for \
-digits; A, a and Aa stand for hidden words, and any other word is shown as it is. Never use a format as if it were a value. The notes were computed from the whole file.
+digits; A, a and Aa stand for hidden words, and any other word or unit is shown as it is \
+(`9k` is a number of thousands). Never use a format as if it were a value. The notes were computed from the whole file.
 
 Think about what the question needs, including the cleaning it depends on: repeated rows if the \
 question mentions them, labels spelled several ways, text that holds numbers or dates, missing \
@@ -303,6 +304,26 @@ def check_result(
     if result.get("declined") is None and _has_no_number(value):
         faults.append("the answer is empty or not a finite number")
     return faults, doubts
+
+
+_MANY = 0.05
+
+
+def left_out(result: dict[str, object]) -> tuple[list[str], list[str]]:
+    """`(all, serious)`: values the program chose to ignore. Many values with
+    digits in them are seldom empty of information, so that is not its call."""
+    notes, serious = [], []
+    ignored = result.get("ignored")
+    for item in ignored if isinstance(ignored, list) else []:
+        shapes = ", ".join(f"`{s}`" for s in item["shapes"])
+        note = (
+            f"{item['left_out']} of {item['of']} values in {item['column']!r} were left out; "
+            f"they are written as {shapes}"
+        )
+        notes.append(note)
+        if item["with_digits"] > _MANY * item["of"]:
+            serious.append(note)
+    return notes, serious
 
 
 _RANDOM = re.compile(
