@@ -26,7 +26,7 @@ from crucible.agent.models import (
     OpenAICompatModel,
     register_openrouter_free_model,
 )
-from crucible.agent.nodes import AgentContext, AgentNodes
+from crucible.agent.nodes import AgentContext, AgentNodes, AgentOptions
 from crucible.agent.orchestrator import resolve_review, run_agent
 from crucible.agent.ports import (
     AgentPersistence,
@@ -74,6 +74,7 @@ __all__ = [
     "AgentContext",
     "AgentError",
     "AgentNodes",
+    "AgentOptions",
     "AgentPersistence",
     "AgentState",
     "AnalysisPlan",

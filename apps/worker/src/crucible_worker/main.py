@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from crucible.db import create_async_engine_from_url, install_selector_event_loop_policy
 from crucible.storage import S3ObjectStorage
-from crucible_worker.agent_runtime import SqlAnswerCache, build_limits, build_model
+from crucible_worker.agent_runtime import SqlAnswerCache, build_limits, build_model, build_options
 from crucible_worker.executor import build_executor
 from crucible_worker.jobs.datasets import profile_dataset_version
 from crucible_worker.jobs.online import run_online_checks
@@ -57,13 +57,14 @@ async def on_startup(ctx: dict[str, Any]) -> None:
     executor = build_executor(_settings)
     ctx["executor"] = executor
     ctx["model"] = build_model(_settings)
+    ctx["options"] = build_options(_settings)
     ctx["limits"] = build_limits(_settings)
     # Phase 8 efficiency features, both opt-in; absent cache = node pass-through.
     ctx["cache"] = SqlAnswerCache(ctx["session_factory"]) if _settings.exact_cache_enabled else None
     ctx["retention_days"] = _settings.retention_days
     logger.info(
         "crucible worker started profile=%s git_sha=%s concurrency=%s executor=%s model=%s "
-        "router=%s exact_cache=%s",
+        "router=%s exact_cache=%s agent=%s data_shown=%s solve_twice=%s",
         _settings.profile,
         _settings.git_sha,
         _settings.job_concurrency,
@@ -71,6 +72,9 @@ async def on_startup(ctx: dict[str, Any]) -> None:
         _settings.model_backend,
         _settings.router_policy,
         _settings.exact_cache_enabled,
+        _settings.agent_mode,
+        _settings.agent_data_shown,
+        _settings.agent_solve_twice,
     )
 
 

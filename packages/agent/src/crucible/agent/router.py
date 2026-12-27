@@ -95,6 +95,21 @@ class TieredModelGateway:
         merged["router"] = self._policy.manifest()
         return merged
 
+    @property
+    def free_form(self) -> bool:
+        """Free-form only if both tiers are: either may write the plan."""
+        return all(getattr(m, "free_form", False) for m in (self._primary, self._secondary))
+
+    async def solve_directly(
+        self, *, question: str, profile: list[ColumnView]
+    ) -> tuple[GeneratedCode, ModelUsage]:
+        try:
+            return await self._primary.solve_directly(question=question, profile=profile)  # type: ignore[attr-defined, no-any-return]
+        except Exception:
+            if not self._policy.fallback_on_error:
+                raise
+            return await self._secondary.solve_directly(question=question, profile=profile)  # type: ignore[attr-defined, no-any-return]
+
     # -------------------------------------------------------------------- plan
     async def plan(
         self, *, question: str, profile: list[ColumnView]

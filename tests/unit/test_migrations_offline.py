@@ -37,4 +37,4 @@ def test_single_head_revision() -> None:
     # A branched history means two migrations claim the same parent, which
     # `alembic upgrade head` cannot resolve. Keep the line linear.
     assert len(heads) == 1, f"expected a single linear head, got {heads}"
-    assert heads == ["0007"]
+    assert heads == ["0008"]

@@ -28,6 +28,13 @@ import { RunActions } from "./run-actions";
 
 export const dynamic = "force-dynamic";
 
+/** An answer can hold several named values; String() would show "[object Object]". */
+function showValue(value: unknown): string {
+  return typeof value === "object" && value !== null
+    ? JSON.stringify(value, null, 2)
+    : String(value);
+}
+
 export default async function RunDetail({ params }: { params: Promise<{ runId: string }> }) {
   const { runId } = await params;
   let run, events, attempts, trace: TraceData | null;
@@ -73,7 +80,7 @@ export default async function RunDetail({ params }: { params: Promise<{ runId: s
           )}
           <KeyValue
             items={[
-              ["value", <Mono key="v">{String(run.answer.value)}</Mono>],
+              ["value", <span key="v" style={{ whiteSpace: "pre-wrap" }}><Mono>{showValue(run.answer.value)}</Mono></span>],
               ["operation", <Mono key="o">{run.answer.provenance.operation}</Mono>],
               [
                 "columns used",
@@ -95,6 +102,16 @@ export default async function RunDetail({ params }: { params: Promise<{ runId: s
           <p className="cru-muted" style={{ margin: 0 }}>
             {run.terminal_detail ?? "No answer was produced (the run has not terminated with one)."}
           </p>
+        </Panel>
+      )}
+
+      {Array.isArray(run.verification?.reasons) && run.verification.reasons.length > 0 && (
+        <Panel title="What the checks noted" pad>
+          <ul style={{ margin: 0, paddingLeft: "var(--space-4)", overflowWrap: "anywhere" }}>
+            {run.verification.reasons.map((reason, i) => (
+              <li key={i}>{String(reason)}</li>
+            ))}
+          </ul>
         </Panel>
       )}
 

@@ -12,7 +12,7 @@ from typing import Literal
 
 from crucible.agent.errors import AgentError
 from crucible.agent.graph import GraphRunner
-from crucible.agent.nodes import AgentContext
+from crucible.agent.nodes import AgentContext, AgentOptions
 from crucible.agent.ports import AgentPersistence, AnswerCache, ModelGateway
 from crucible.agent.state import AgentState, Node
 from crucible.domain import TERMINAL_RUN_STATES, RunStatus
@@ -28,7 +28,9 @@ async def _build_context(
     limits: ExecutionLimits,
     dataset_version_id: str,
     cache: AnswerCache | None = None,
+    options: AgentOptions | None = None,
 ) -> AgentContext:
+    options = options or AgentOptions()
     dataset = await persistence.load_dataset(dataset_version_id)
     if dataset is None:
         raise AgentError(f"dataset version {dataset_version_id} not found")
@@ -53,6 +55,9 @@ async def _build_context(
         limits=limits,
         cache=cache,
         extra_files=extra_files,
+        profile_sample_rows=options.profile_sample_rows,
+        profile_words=options.profile_words,
+        solve_twice=options.solve_twice,
     )
 
 
@@ -65,6 +70,7 @@ async def run_agent(
     run_id: str,
     stop_after: Node | None = None,
     cache: AnswerCache | None = None,
+    options: AgentOptions | None = None,
 ) -> str:
     """Claim a queued run and drive the graph, or resume a RUNNING run that a
     prior worker left mid-flight. Returns a short outcome string."""
@@ -86,7 +92,7 @@ async def run_agent(
         return "cancelled"
 
     ctx = await _build_context(
-        persistence, model, executor, limits, run.dataset_version_id, cache=cache
+        persistence, model, executor, limits, run.dataset_version_id, cache=cache, options=options
     )
 
     if status is RunStatus.QUEUED:
@@ -136,6 +142,7 @@ async def resolve_review(
     run_id: str,
     decision: Literal["approve", "reject", "revise"],
     feedback: str | None = None,
+    options: AgentOptions | None = None,
 ) -> str:
     """Resume a run that is waiting for a reviewer. Approve continues to
     synthesis; reject abstains; revise feeds `feedback` back into the plan or
@@ -164,7 +171,9 @@ async def resolve_review(
     if not moved:
         return "not_in_review"
 
-    ctx = await _build_context(persistence, model, executor, limits, run.dataset_version_id)
+    ctx = await _build_context(
+        persistence, model, executor, limits, run.dataset_version_id, options=options
+    )
     runner = GraphRunner(ctx)
     await runner.run(state, start=Node(node_value))
     return state.terminal_reason.value if state.terminal_reason else "interrupted"

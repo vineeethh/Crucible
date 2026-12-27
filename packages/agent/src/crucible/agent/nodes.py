@@ -9,6 +9,7 @@ they hold no infrastructure references of their own.
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import dataclass, field, replace
 
 from crucible.agent import free_form, policy, prompts
@@ -47,10 +48,23 @@ from crucible.execution import (
 )
 
 
+_MAX_SHOWN = 500  # characters of an answer shown to a reviewer
+
+
 @dataclass(frozen=True, slots=True)
 class NodeResult:
     next: Node
     interrupt: bool = False  # True => waiting for a reviewer; persist and stop
+
+
+@dataclass(frozen=True, slots=True)
+class AgentOptions:
+    """What a deployment may choose about free-form runs. The defaults keep every
+    cell value out of prompts. See AgentContext for what each one does."""
+
+    profile_sample_rows: int = 0
+    profile_words: bool = False
+    solve_twice: bool = False
 
 
 @dataclass(slots=True)
@@ -93,7 +107,8 @@ class AgentContext:
             return data
         data, note = standard_csv(data)
         if note:
-            self.file_notes.append(f"In {name}, {note}.")
+            # A single upload is stored under an id, which tells its owner nothing.
+            self.file_notes.append(f"In {name if self.extra_files else 'this file'}, {note}.")
         return data
 
     @property
@@ -175,6 +190,18 @@ class AgentNodes:
             return self._abstain(state, "the dataset has no readable schema")
         return NodeResult(Node.EXACT_CACHE)
 
+    def _config_signature(self) -> str:
+        """The options change answers too, so they separate caches as the model does."""
+        chosen = {
+            "profile_sample_rows": self.ctx.profile_sample_rows,
+            "profile_words": self.ctx.profile_words,
+            "solve_twice": self.ctx.solve_twice,
+        }
+        manifest = self.ctx.model.manifest()
+        return config_signature(
+            {**manifest, "options": chosen} if any(chosen.values()) else manifest
+        )
+
     async def exact_cache(self, state: AgentState) -> NodeResult:
         """Exact-match answer replay (feature-flagged; master plan §12.3).
 
@@ -189,7 +216,7 @@ class AgentNodes:
             state.cache_key = None
             return NodeResult(Node.ROUTE)
 
-        sig = config_signature(self.ctx.model.manifest())
+        sig = self._config_signature()
         state.config_signature = sig
         state.cache_key = compute_cache_key(
             organization_id=state.organization_id,
@@ -669,11 +696,29 @@ class AgentNodes:
                 if not seen_before
                 else "the same verification failure recurred after a revision"
             ) + "; routed to human review"
+            self._show_reviewer(state)
             return NodeResult(Node.HUMAN_REVIEW)
 
         if vector.decision is VerificationDecision.REVIEW:
+            self._show_reviewer(state)
             return NodeResult(Node.HUMAN_REVIEW)
         return self._abstain(state, "verification did not meet the answer threshold")
+
+    @staticmethod
+    def _show_reviewer(state: AgentState) -> None:
+        """A person can only approve an answer they can see, and a run in review
+        has no answer yet."""
+        if state.plan is None or state.plan.operation is not Operation.CUSTOM:
+            return
+        assert state.last_execution is not None and state.verification is not None
+        value = free_form.fit_names((state.last_execution.result or {}).get("value"), state.plan)
+        shown = json.dumps(value, default=str, ensure_ascii=False)[:_MAX_SHOWN]
+        state.verification.reasons.append(f"approving gives this answer: {shown}")
+        second = state.solutions[1] if len(state.solutions) > 1 else None
+        if second is not None:
+            other = second.get("declined") or second.get("value")
+            shown = json.dumps(other, default=str, ensure_ascii=False)[:_MAX_SHOWN]
+            state.verification.reasons.append(f"the second program gave: {shown}")
 
     async def _solve_again(self, state: AgentState) -> dict[str, object] | None:
         """The result of a second solution, or None if it gave nothing usable."""

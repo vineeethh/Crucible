@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from crucible.agent import (
+    AgentOptions,
     AgentPersistence,
     AnswerCache,
     AttemptRecord,
@@ -268,7 +269,20 @@ def _fallback_configured(settings: WorkerAppSettings) -> bool:
     )
 
 
+def build_options(settings: WorkerAppSettings) -> AgentOptions:
+    if settings.agent_mode != "free":
+        return AgentOptions()
+    return AgentOptions(
+        profile_words=settings.agent_data_shown != "formats",
+        profile_sample_rows=5 if settings.agent_data_shown == "samples" else 0,
+        solve_twice=settings.agent_solve_twice,
+    )
+
+
 def build_model(settings: WorkerAppSettings) -> ModelGateway:
+    free_form = settings.agent_mode == "free"
+    if free_form and settings.model_backend == "fake":
+        raise ValueError("AGENT_MODE=free needs a real model: set LLM_PROVIDER in .env")
     if settings.model_backend == "openai_compat":
         if settings.llm_provider == "openrouter" and not (
             settings.openrouter_api_key and settings.openrouter_model
@@ -283,6 +297,7 @@ def build_model(settings: WorkerAppSettings) -> ModelGateway:
             api_key=settings.openai_api_key,
             model=settings.openai_model,
             reasoning=reasoning,
+            free_form=free_form,
         )
         gateway: ModelGateway
         if settings.router_policy == "two-tier" and settings.openai_model_lite:
@@ -292,6 +307,7 @@ def build_model(settings: WorkerAppSettings) -> ModelGateway:
                     api_key=settings.openai_api_key,
                     model=settings.openai_model_lite,
                     reasoning=reasoning,
+                    free_form=free_form,
                 ),
                 secondary=primary_model,
                 policy=RouterPolicy(),
@@ -314,6 +330,7 @@ def build_model(settings: WorkerAppSettings) -> ModelGateway:
                     base_url=settings.fallback_openai_base_url,
                     api_key=settings.fallback_openai_api_key,
                     model=settings.fallback_openai_model,
+                    free_form=free_form,
                 ),
                 policy=RouterPolicy(),
             )

@@ -89,6 +89,7 @@ async def execute_run(ctx: dict[str, Any], run_id: str) -> dict[str, str]:
         limits=ctx["limits"],
         run_id=run_id,
         cache=ctx.get("cache"),
+        options=ctx.get("options"),
     )
     if outcome in _TERMINAL_OUTCOMES:
         await _settle_budget(ctx["session_factory"], run_id)
@@ -111,6 +112,7 @@ async def resolve_run_review(
         run_id=run_id,
         decision=decision,  # type: ignore[arg-type]  # arq passes plain str; orchestrator validates
         feedback=feedback,
+        options=ctx.get("options"),
     )
     if outcome in _TERMINAL_OUTCOMES:
         await _settle_budget(ctx["session_factory"], run_id)

@@ -100,6 +100,27 @@ class WorkerAppSettings(BaseSettings):
         default=None, validation_alias=AliasChoices("OPENROUTER_REASONING")
     )
 
+    # How the agent works (needs a real model for "free").
+    #   menu - one operation from a fixed list
+    #   free - the model plans in words and writes any program it needs
+    agent_mode: Literal["menu", "free"] = Field(
+        default="menu", validation_alias=AliasChoices("AGENT_MODE")
+    )
+    # What a free-form model is shown of the data, besides names and types. Every
+    # level includes the ones before it; the last two send cell content to the
+    # model provider.
+    #   formats - how values are written, content hidden: "Aa 9999"
+    #   words   - also readable words and the labels of small categories
+    #   samples - also five raw rows per file
+    agent_data_shown: Literal["formats", "words", "samples"] = Field(
+        default="formats", validation_alias=AliasChoices("AGENT_DATA_SHOWN")
+    )
+    # Write a second program for every free-form answer and send disagreements
+    # to human review. Fewer wrong answers, more reviews, about twice the cost.
+    agent_solve_twice: bool = Field(
+        default=False, validation_alias=AliasChoices("AGENT_SOLVE_TWICE")
+    )
+
     # An independent OpenAI-compatible provider (a different base URL, key,
     # and quota — e.g. Groq or Google AI Studio's free tier alongside
     # OpenRouter's) that `build_model()` wires as the router's secondary when

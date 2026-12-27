@@ -242,7 +242,7 @@ class AgentAttempt(Base):
         UniqueConstraint("run_id", "attempt_no", name="uq_agent_attempts_run_id"),
         CheckConstraint(
             "kind IN ('plan', 'code', 'execute', 'repair', 'verify', 'route', 'cache', "
-            "'challenge', 'revise_plan', 'revise_code')",
+            "'challenge', 'revise_plan', 'revise_code', 'second_solution')",
             name="kind_valid",
         ),
         Index("ix_agent_attempts_run_id_created_at", "run_id", "created_at"),
