@@ -71,7 +71,8 @@ def test_spelling_and_extreme_notes() -> None:
 
 
 def test_labels_are_not_described_by_shape() -> None:
-    assert describe_text(pl.Series(["Yes", "Y", "0", "no"])) == "yes/no answers written 4 ways"
+    assert "written 4 ways, such as" in describe_text(pl.Series(["Yes", "Y", "0", "no"]))
+    assert describe_text(pl.Series(["Yes", "No", "No"])) == "yes/no answers written 2 ways"
     assert "`" not in describe_text(pl.Series(["Gold", "Silver", "Tier 3"]))
 
 

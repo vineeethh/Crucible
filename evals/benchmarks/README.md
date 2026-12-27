@@ -185,6 +185,37 @@ such a file were refused before. Now the agent gets 24 of 24 (three runs at each
 raw file. The table above keeps the first run. These questions prompted the
 change, so they show that it works, not how well it does on unseen files.
 
+### What the model may see (28 December 2026)
+
+The app hides category labels and other words by default (`AGENT_DATA_SHOWN=formats`,
+here `--show masked`). Before this, no recent run had measured that setting. A
+live test of it gave a wrong median: `39k` was shown as `9a`, the model took it for
+"missing", and the helper's `ignore=` let it drop 31 of 100 values unreported. Now
+units next to a number stay readable, dropped values are always listed, and a
+person decides if more than 5% of a column's values were dropped with digits in
+them.
+
+| Solved by the agent | Hidden, before | Hidden, after | Words, before | Words, after |
+|---|---|---|---|---|
+| dabench (257) | 214 | 219 (85.2%) | 221 | 220 (85.6%) |
+| messy (27) | 27 | 25 | 26 | 26 |
+| holdout (24) | 15 | 20 | 21 | 23 |
+| holdout2 (30) | 20 | 22 | 25 | 24 |
+
+One run each; no single row is a significant change. The two messy questions lost
+came from a yes/no column written ten ways. After a clearer note they were right
+20 times out of 20 (17 before); the table was not rerun with it.
+
+These sets were all used for development, so the numbers flatter the agent.
+
+### Crashes on Apple computers
+
+Long runs died now and then with `memory allocation of 64 bytes failed` or a
+segmentation fault, always under an Intel (x86_64) Python on an Apple chip, which
+polars warns about. The same code on an arm64 Python has not crashed in about 870
+questions. The cause is not proven, but use an arm64 Python on such a computer:
+`uv run python -c "import platform; print(platform.machine())"`.
+
 ## Limits
 
 - 27 questions is a small set; read the confidence intervals.

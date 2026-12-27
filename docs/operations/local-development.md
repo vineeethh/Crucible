@@ -49,6 +49,19 @@ uv run arq crucible_worker.main.WorkerSettings    # should log executor=docker
 npx pnpm@10 install && npx pnpm@10 --filter web dev    # http://localhost:3100
 ```
 
+By default the agent picks one operation from a fixed menu. To let a real model
+write whole programs, set `LLM_PROVIDER` and its key in `.env`, add
+`AGENT_MODE=free`, and restart the worker, whose first log line should say
+`agent=free`. After pulling this change, run the migration and `make sandbox-image`
+again.
+
+| Setting | Values | Meaning |
+|---|---|---|
+| `AGENT_DATA_SHOWN` | `formats` (default) | Column names, types, counts (rows, missing, distinct) and how values are written; words are hidden, units are not |
+| | `words` | Also readable words and category labels |
+| | `samples` | Also five raw rows per file |
+| `AGENT_SOLVE_TWICE` | `false` (default), `true` | Write a second program and send disagreements to review |
+
 If port 6379, 9000 or 9001 is taken, change the ports and the matching URLs in
 `.env`. The tests read these from the shell, so load the file first:
 

@@ -145,7 +145,10 @@ def describe_text(values: pl.Series, *, words: bool = False) -> str:
         notes.append("has leading zeros, so it is a code and not a quantity")
     size = sum(known.values())
     if all(v.strip().casefold() in _YES_NO for v in known):
-        notes.append(f"yes/no answers written {len(known)} ways")
+        note = f"yes/no answers written {len(known)} ways"
+        if len(known) > 2:
+            note += ", such as words, single letters and 1/0: read them all, not one spelling"
+        notes.append(note)
         return "; ".join(notes)
     # Shapes help with quantities and dates. For labels they only mislead.
     if sum(n for v, n in known.items() if any(ch.isdigit() for ch in v)) >= size / 2:
