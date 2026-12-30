@@ -191,7 +191,9 @@ class AnalysisPlan(BaseModel):
 
     @property
     def is_abstain(self) -> bool:
-        return self.steps[0].operation is Operation.ABSTAIN or self.answer_kind is AnswerKind.ABSTAIN
+        return (
+            self.steps[0].operation is Operation.ABSTAIN or self.answer_kind is AnswerKind.ABSTAIN
+        )
 
 
 class GeneratedCode(BaseModel):

@@ -32,7 +32,6 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import polars as pl
-
 import shipments_2024_v1_reference as reference
 
 OUT = Path(__file__).resolve().parent

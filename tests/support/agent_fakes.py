@@ -40,7 +40,9 @@ class RegressedFakeModel(FakeModel):
             return plan, usage
         wrong = pool[0]
         refs = [wrong if r == target else r for r in plan.referenced_columns]
-        new_step = plan.steps[0].model_copy(update={"target_column": wrong, "referenced_columns": refs})
+        new_step = plan.steps[0].model_copy(
+            update={"target_column": wrong, "referenced_columns": refs}
+        )
         return plan.model_copy(update={"steps": [new_step]}), usage
 
 

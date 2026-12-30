@@ -28,6 +28,7 @@ from crucible.agent.schemas import (
     Filter,
     GeneratedCode,
     Operation,
+    PlanStep,
 )
 from crucible.agent.state import ColumnView
 
@@ -35,6 +36,31 @@ _NUMERIC_PREFIXES = ("int", "float", "uint", "decimal")
 
 PROMPT_VERSION = "fake-templates@2"
 POLICY_VERSION = "static@1"
+
+
+def _one_step(
+    *,
+    operation: Operation,
+    answer_kind: AnswerKind,
+    rationale: str,
+    confidence: float = 1.0,
+    target_column: str | None = None,
+    group_column: str | None = None,
+    group_reducer: str = "sum",
+    top_n: int | None = None,
+    referenced_columns: list[str] | None = None,
+) -> AnalysisPlan:
+    step = PlanStep(
+        operation=operation,
+        target_column=target_column,
+        group_column=group_column,
+        group_reducer=group_reducer,
+        top_n=top_n,
+        referenced_columns=referenced_columns or [],
+    )
+    return AnalysisPlan(
+        steps=[step], answer_kind=answer_kind, rationale=rationale, confidence=confidence
+    )
 
 
 def _is_numeric(dtype: str) -> bool:
@@ -445,7 +471,7 @@ class FakeModel:
             return literal or _match_group_column(columns, qt)
 
         def abstain(reason: str) -> AnalysisPlan:
-            return AnalysisPlan(
+            return _one_step(
                 operation=Operation.ABSTAIN,
                 answer_kind=AnswerKind.ABSTAIN,
                 rationale=reason,
@@ -484,7 +510,7 @@ class FakeModel:
         if any(w in q for w in ("duplicate", "dedupe", "dedup")) and not any(
             w in q for w in ("fill", "impute")
         ):
-            return AnalysisPlan(
+            return _one_step(
                 operation=Operation.DEDUPE,
                 answer_kind=AnswerKind.INTEGER_SCALAR,
                 rationale="count of exact duplicate rows",
@@ -507,7 +533,7 @@ class FakeModel:
             target = match(target_pool, numeric=True)
             if group is not None and target is not None and 1 <= n <= 50:
                 reducer = "mean" if any(w in q for w in ("average", "mean", "avg")) else "sum"
-                return AnalysisPlan(
+                return _one_step(
                     operation=Operation.RANK_TOP_N,
                     answer_kind=AnswerKind.TABLE,
                     group_column=group.name,
@@ -527,7 +553,7 @@ class FakeModel:
             col = match(profile)
             if col is None:
                 return abstain("no column in the question matches the dataset schema")
-            return AnalysisPlan(
+            return _one_step(
                 operation=Operation.MISSING_COUNT,
                 answer_kind=AnswerKind.INTEGER_SCALAR,
                 target_column=col.name,
@@ -540,7 +566,7 @@ class FakeModel:
             col = match(profile)
             if col is None:
                 return abstain("no column matches for a distinct count")
-            return AnalysisPlan(
+            return _one_step(
                 operation=Operation.COUNT_DISTINCT,
                 answer_kind=AnswerKind.INTEGER_SCALAR,
                 target_column=col.name,
@@ -568,7 +594,7 @@ class FakeModel:
             if group is not None:
                 op = Operation.MAX_BY_GROUP if superlative_hi else Operation.MIN_BY_GROUP
                 refs = [group.name] + ([target.name] if target else [])
-                return AnalysisPlan(
+                return _one_step(
                     operation=op,
                     answer_kind=AnswerKind.CATEGORICAL_SCALAR,
                     group_column=group.name,
@@ -595,7 +621,7 @@ class FakeModel:
             target = match(target_pool, numeric=True)
             if group is not None and target is not None:
                 reducer = "mean" if any(w in q for w in ("average", "mean", "avg")) else "sum"
-                return AnalysisPlan(
+                return _one_step(
                     operation=Operation.GROUP_AGGREGATE,
                     answer_kind=AnswerKind.TABLE,
                     group_column=group.name,
@@ -613,7 +639,7 @@ class FakeModel:
             col = match(profile, numeric=True)
             if col is None:
                 return abstain("no numeric column matches for an average")
-            return AnalysisPlan(
+            return _one_step(
                 operation=Operation.MEAN,
                 answer_kind=AnswerKind.NUMERIC_SCALAR,
                 target_column=col.name,
@@ -626,7 +652,7 @@ class FakeModel:
             col = match(profile, numeric=True)
             if col is None:
                 return abstain("no numeric column matches for a total")
-            return AnalysisPlan(
+            return _one_step(
                 operation=Operation.SUM,
                 answer_kind=AnswerKind.NUMERIC_SCALAR,
                 target_column=col.name,
@@ -636,7 +662,7 @@ class FakeModel:
 
         # Plain count: how many / number of.
         if any(w in q for w in ("how many", "number of", "count")):
-            return AnalysisPlan(
+            return _one_step(
                 operation=Operation.COUNT,
                 answer_kind=AnswerKind.INTEGER_SCALAR,
                 rationale="row count",
@@ -753,7 +779,7 @@ class FakeLiteModel(FakeModel):
         plan = super()._plan_from_question(question, profile)
         if plan.operation in self._LITE_OPS or plan.is_abstain:
             return plan
-        return AnalysisPlan(
+        return _one_step(
             operation=Operation.ABSTAIN,
             answer_kind=AnswerKind.ABSTAIN,
             rationale=f"beyond tier-1 scope ({plan.operation.value})",

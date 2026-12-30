@@ -12,7 +12,14 @@ import asyncio
 
 import pytest
 
-from crucible.agent import ColumnView, FakeModel, GeneratedCode, ModelRole, resolve_review, run_agent
+from crucible.agent import (
+    ColumnView,
+    FakeModel,
+    GeneratedCode,
+    ModelRole,
+    resolve_review,
+    run_agent,
+)
 from crucible.execution import ExecutionLimits
 from tests.sandbox.conftest import requires_sandbox
 from tests.support.agent_fakes import InMemoryPersistence
@@ -244,7 +251,9 @@ def test_genuine_tie_is_not_flagged_as_a_metamorphic_violation(executor) -> None
     """
     tied_csv = b"region,amount,customer_id\nnorth,10,c1\nsouth,10,c2\n"
     p = InMemoryPersistence()
-    p.add_run("r1", question="Which region had the highest amount?", profile=PROFILE, content=tied_csv)
+    p.add_run(
+        "r1", question="Which region had the highest amount?", profile=PROFILE, content=tied_csv
+    )
 
     outcome = _run(p, executor)
 

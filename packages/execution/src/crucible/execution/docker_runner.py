@@ -118,9 +118,7 @@ class DockerExecutor:
 
         container = None
         try:
-            container = client.containers.create(
-                **self._container_config(request, in_dir, out_dir)
-            )
+            container = client.containers.create(**self._container_config(request, in_dir, out_dir))
             container.start()
             wall_killed, oom_killed = self._await_exit(container, limits.wall_seconds)
             return self._classify(request, out_dir, wall_killed=wall_killed, oom_killed=oom_killed)

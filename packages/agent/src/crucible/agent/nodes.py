@@ -47,7 +47,6 @@ from crucible.execution import (
     validate_bundle,
 )
 
-
 _MAX_SHOWN = 500  # characters of an answer shown to a reviewer
 
 
@@ -485,7 +484,7 @@ class AgentNodes:
                 limits=self.ctx.limits,
                 baseline_result=ev.result or {},
             )
-        except Exception as exc:  # noqa: BLE001 - evidence-gathering must not crash the run
+        except Exception as exc:
             state.challenge_results = []
             await self._attempt(
                 state,

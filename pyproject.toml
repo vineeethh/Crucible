@@ -79,6 +79,7 @@ ignore = ["E501"]  # line length handled by formatter
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["T20"]
 "evals/references/**" = ["T20"]  # reference calculators intentionally print
+"datasets/**" = ["T20"]  # dataset generators print what they wrote
 "scripts/**" = ["T20"]  # operator CLIs print their results
 "evals/benchmarks/**" = ["T20", "RUF001"]  # CLIs that print; the rupee sign is intended
 "packages/agent/src/crucible/agent/toolkit.py" = ["E402", "I", "UP"]  # text put in front of sandbox programs

@@ -50,7 +50,7 @@ def _read(data: bytes, media_type: str) -> pl.DataFrame | None:
         # Every cell stays text: a parse/write round trip would rewrite "007",
         # "1,200" or a date, and the program would then see different data.
         return pl.read_csv(io.BytesIO(normalise_csv(data)), infer_schema=False)
-    except Exception:  # noqa: BLE001 - a transform that can't even parse skips, never crashes
+    except Exception:
         return None
 
 

@@ -192,7 +192,11 @@ def check_column_semantics(
         # The plan explicitly defends this as monetary despite looking like an
         # id. A real edge case may exist; don't hardcode either verdict.
         return False, True, f"{col!r} is identifier-shaped but the plan claims it is monetary"
-    return False, True, f"{col!r} looks like an identifier and the plan gives no column_role defending it"
+    return (
+        False,
+        True,
+        f"{col!r} looks like an identifier and the plan gives no column_role defending it",
+    )
 
 
 # --- Plausibility assertions -------------------------------------------------
@@ -229,9 +233,13 @@ def check_plausibility(
         matches = [c for c in profile if c.name == name] if name else []
         return matches[0] if len(matches) == 1 else None
 
-    if plan.operation is Operation.COUNT and isinstance(value, int) and row_count is not None:
-        if value > row_count:
-            violations.append(f"count {value} exceeds the dataset's row_count {row_count}")
+    if (
+        plan.operation is Operation.COUNT
+        and isinstance(value, int)
+        and row_count is not None
+        and value > row_count
+    ):
+        violations.append(f"count {value} exceeds the dataset's row_count {row_count}")
 
     if plan.operation is Operation.COUNT_DISTINCT and isinstance(value, int):
         col = by_name(plan.target_column)
@@ -241,9 +249,15 @@ def check_plausibility(
                 f"{col.distinct_count} for {plan.target_column!r}"
             )
 
-    if plan.operation is Operation.MEAN and isinstance(value, int | float) and not isinstance(value, bool):
+    if (
+        plan.operation is Operation.MEAN
+        and isinstance(value, int | float)
+        and not isinstance(value, bool)
+    ):
         col = by_name(plan.target_column)
         if col is not None and col.min_value is not None and col.max_value is not None:
+            lo: float | None
+            hi: float | None
             try:
                 lo, hi = float(col.min_value), float(col.max_value)
             except ValueError:
@@ -275,8 +289,12 @@ def check_plausibility(
             for row in rows:
                 if isinstance(row, dict):
                     for cell_key, cell_value in row.items():
-                        if isinstance(cell_value, int | float) and not _is_finite_number(cell_value):
-                            violations.append(f"table cell {cell_key!r} is not finite ({cell_value!r})")
+                        if isinstance(cell_value, int | float) and not _is_finite_number(
+                            cell_value
+                        ):
+                            violations.append(
+                                f"table cell {cell_key!r} is not finite ({cell_value!r})"
+                            )
 
     if isinstance(value, int | float) and not _is_finite_number(value):
         violations.append(f"value is not finite ({value!r})")
@@ -312,7 +330,11 @@ def check_output_shape(
             target = [c for f in manifest for c in f.columns if c.name == plan.target_column]
             has_data = not target or any(c.null_ratio != 1.0 for c in target)
             for key in rows[0]:
-                if key != plan.group_column and has_data and all(_is_blank(r.get(key)) for r in rows):
+                if (
+                    key != plan.group_column
+                    and has_data
+                    and all(_is_blank(r.get(key)) for r in rows)
+                ):
                     violations.append(f"every value in result column {key!r} is empty")
 
     if len(manifest) > 1:
