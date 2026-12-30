@@ -73,13 +73,45 @@ budget ledger that refuses runs before spending. See
 
 </details>
 
+## Current work: which checks are worth their cost?
+
+Since v1.0.0 the project also runs an experiment:
+
+> When a language model analyses data, what is worth paying for: a plain model,
+> a reflective one that thinks and reviews its own answer, or Crucible's checks?
+
+What was added for it:
+
+- **A free-form agent** (`AGENT_MODE=free`) that writes any analysis program it
+  needs, inside the same sandbox and checks. It handles filters, joins and messy files.
+- **Real models** through OpenRouter (`LLM_PROVIDER=openrouter`). By default the
+  model sees how values are written, not the words in the data.
+- **Benchmarks** over CSV files: 257 public questions (DABench) and 81 of our own
+  on messy files, with a reflective baseline that uses none of Crucible's checks.
+
+**Early results (30 December 2026).** One model (DeepSeek V4.1 Flash), one run, on the
+274 of 338 questions that all three versions completed:
+
+| Version | Solved | Wrong | Declined or crashed | Tokens |
+|---|---|---|---|---|
+| Plain model | 218 (80%) | 39 | 17 | 0.3 million |
+| Crucible agent, reasoning off | 229 (84%) | 35 | 10 | 0.7 million |
+| Reflective model, reasoning on | 229 (84%) | 35 | 10 | 8.8 million |
+
+Crucible tied with the reflective model on about a twelfth of the tokens. This does
+**not** show that Crucible is more accurate: its lead over the plain model could be
+chance (p = 0.10), and it was developed on these questions. The run also stopped early,
+so the fairest comparison, Crucible with reasoning on, is incomplete. Next: new unseen
+questions, more models, repeated runs, and each check switched off in turn. Details
+are in the [benchmarks README](evals/benchmarks/README.md); the plan is in [TASKS.md](TASKS.md).
+
 ## Quickstart (local, synthetic data only)
 
 Prerequisites: Docker, [`uv`](https://docs.astral.sh/uv/), Node 20+ with
 [`pnpm`](https://pnpm.io/). A fresh clone to a running demo:
 
 ```bash
-git clone https://github.com/saiabhinav001/crucible.git && cd crucible
+git clone https://github.com/vineeethh/Crucible.git && cd Crucible
 uv sync --dev                                              # Python 3.12 workspace
 pnpm install                                               # web workspace
 docker compose up -d postgres redis minio                  # local infra
@@ -339,8 +371,8 @@ Honest limitations of *this* release:
   **Docker** runner; production isolation requires wiring a microVM provider.
 - The default model backend is a deterministic **`fake`** (it runs *real*
   generated code in the sandbox, so answers are genuinely computed). A real
-  model requires configuring the OpenAI-compatible gateway; its quality is not
-  claimed without eval evidence.
+  model is configured in `.env` (see `.env.example`); what we have measured
+  so far is under [Current work](#current-work-which-checks-are-worth-their-cost).
 - Numbers quoted anywhere (e.g. the routing cost delta) are from the committed
   **synthetic** eval reports on a small suite, with their sample size and date —
   they are illustrative of the method, not production benchmarks.

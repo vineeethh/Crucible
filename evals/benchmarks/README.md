@@ -40,6 +40,17 @@ labels, or those plus five sample rows. It works for one prompt and for the
 free-form agent; compare them only at the same level. `--twice` makes the agent
 solve each question twice and send it to review if the answers differ.
 
+`--reflect` is the baseline without Crucible: one prompt, then the model sees its own
+result and may correct its program, up to twice. It is never told whether it was right.
+It sees masked data like the agent. Use it with `--reasoning-effort medium` for a
+reflective LLM, and give the agent the same effort for a fair comparison. The report
+says how many answers the review corrected and how many it spoiled.
+
+```bash
+uv run python -m evals.benchmarks.run messy --openrouter --reflect --reasoning-effort medium
+uv run python -m evals.benchmarks.run messy --openrouter --agent free --reasoning-effort medium
+```
+
 ## Outcomes
 
 | Outcome | Meaning |
@@ -207,6 +218,44 @@ came from a yes/no column written ten ways. After a clearer note they were right
 20 times out of 20 (17 before); the table was not rerun with it.
 
 These sets were all used for development, so the numbers flatter the agent.
+
+### Against a reflective LLM (30 December 2026)
+
+DeepSeek V4.1 Flash, masked data, one run each. "Reflective" is `--reflect
+--reasoning-effort medium`. The other two columns have reasoning off.
+
+**The run is incomplete.** The API key reached its spending limit during dabench, so
+the reflective model has 274 of 338 questions, and the agent with reasoning on has none
+of dabench. Only questions that every compared version completed are counted.
+
+| 274 questions | One prompt | Agent | Reflective |
+|---|---|---|---|
+| Solved | 218 | 229 | 229 |
+| of 197 on dabench | 162 | 166 | 159 |
+| of 77 on the three messy sets | 56 | 63 | 70 |
+| Wrong | 39 | 35 | 35 |
+| Declined although an answer exists, or crashed | 17 | 10 | 10 |
+| Tokens | 0.29 million | 0.72 million | 8.83 million |
+| Seconds per question, mean | 2.9 | 4.3 | 106 |
+
+Exact sign tests on the 274: agent against reflective p = 1, agent against one prompt
+p = 0.10, reflective against one prompt p = 0.08. Reflection did clearly better than one
+prompt on the messy sets (16 questions gained, 2 lost, p = 0.001), but not on dabench.
+
+About 94% of the reflective model's tokens are its output, mostly thinking, and a tenth of the
+questions used 44% of them. The median dabench question took 28 s, against 4 s for the agent.
+Times are approximate: the arms ran with 6 or 8 workers.
+
+With reasoning on for both, 73 questions from the messy sets can be compared:
+
+| 73 questions | One prompt | Agent | Agent, reasoning on | Reflective |
+|---|---|---|---|---|
+| Solved | 54 | 59 | 64 | 67 |
+| Wrong | 11 | 11 | 9 | 3 |
+
+The last two do not differ significantly (p = 0.51). All 11 questions that should be
+declined were declined by one prompt and by the agent, so they are too easy to separate
+the versions. The agent was tuned on all these sets, which flatters it.
 
 ### Crashes on Apple computers
 
