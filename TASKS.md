@@ -44,23 +44,28 @@ Setup steps are in `docs/operations/local-development.md`, under "Run the whole 
 **Your folders:** `packages/agent/src/crucible/agent/models/openai_compat.py` and `registry.py`, `packages/evaluation`, `evals`, `datasets`, `apps/web/app/evaluations`, `apps/web/lib/evals.ts`
 
 - [ ] **B1. Connect a real model.** Set `LLM_PROVIDER=openrouter` and the `OPENROUTER_*` values in `.env`, then ask a question in the browser. Add one or two more models later.
-- [ ] **B2. Check the usage limits first.** 100 questions x 3 models x 4 versions x 3 repeats is 3,600 runs, most needing 2-3 model calls. Our own notes found a free limit of 50 calls a day. Choose between paid credit, a model running on our own computer, or a smaller experiment.
+- [ ] **B2. Check the usage limits first.** 100 questions x 3 models x 5 versions x 3 repeats is 4,500 runs, most needing 2-3 model calls. Our own notes found a free limit of 50 calls a day. Choose between paid credit, a model running on our own computer, or a smaller experiment.
 - [ ] **B3. Datasets.** Choose 2-3 real public datasets. Save the source link and licence for each.
 - [ ] **B4. Questions.** Write about 100, covering every agreed type, with about 20 that must be refused. Calculate each answer with a separate script, never with the agent. Follow the format in `evals/suites/`.
 - [ ] **B5. "No code" version.** The model answers directly from the data, without running code. This is the simplest comparison.
-- [ ] **B6. Experiment runner.** Run each model on the four versions below. Save accuracy, confident wrong answers, correct refusals, time and cost.
+- [ ] **B6. Experiment runner.** Run each model on the five versions below. Save accuracy, confident wrong answers, correct refusals, time and cost.
 - [ ] **B7. Repair the existing suites.**
   - `adversarial` won't load, because its file fingerprint was made with Windows line endings.
   - `employee-performance` is blocked by two questions the agent should have refused. Retest after A2.
 - [ ] **B8. Evaluations page.** Show the real results. It is empty now because `evals/reports/examples/` is missing.
 - [ ] **B9. Charts and analysis.** 3-4 charts, and a short explanation of the main causes of failure.
 
-| Version | Runs code | Self-repair | Checks |
-|---|---|---|---|
-| 1. Direct answer | No | No | No |
-| 2. Basic agent | Yes | No | No |
-| 3. With repair | Yes | Yes | No |
-| 4. Full system | Yes | Yes | Yes |
+| Version | Runs code | Self-repair | Reviews its own answer | Crucible's checks |
+|---|---|---|---|---|
+| 1. Direct answer | No | No | No | No |
+| 2. Basic agent | Yes | No | No | No |
+| 3. With repair | Yes | Yes | No | No |
+| 4. Reflective LLM (reasoning on, no Crucible) | Yes | Yes | Yes | No |
+| 5. Full system | Yes | Yes | No | Yes |
+
+Version 4 answers the question "why not just use a reflective LLM?". Run version 5 with
+reasoning on as well, or the comparison also measures reasoning. In `evals/benchmarks`,
+version 4 is `--reflect --reasoning-effort medium`.
 
 **Done when:** one command produces the results table, and all answers were checked independently.
 
