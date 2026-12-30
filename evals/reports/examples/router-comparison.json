@@ -1,0 +1,560 @@
+{
+  "kind": "router-experiment",
+  "generated_at": "2026-12-30T20:04:18+00:00",
+  "git_sha": "86b66bd",
+  "suite": {
+    "id": "core",
+    "version": "1.1.0",
+    "hash": "f9ccfb2eedbb054c5d7a997b33d8fa36c1e52408afa3c51d142c272a68c06027"
+  },
+  "fixture_sha256": "f869596579dd748ba649df72d4583f57a254aa7c1b8f670700105d6d6d8dfdfd",
+  "executor_backend": "docker",
+  "quality_tolerance": 0.02,
+  "pricing_note": "Costs are computed from the model registry's declared prices; the fake provider's prices are SYNTHETIC (they exercise the accounting pipeline, not a market rate). Escalated calls include the burned tier-1 cost.",
+  "policies": [
+    {
+      "policy_id": "default",
+      "policy_version": "single-tier@1",
+      "config_hash": "a4a5e6c88f55239c",
+      "n_cases": 24,
+      "accuracy": 1.0,
+      "answered": 20,
+      "abstained": 3,
+      "escalations": 0,
+      "fallbacks": 0,
+      "total_cost_usd": 0.009869,
+      "cost_attribution_complete": true,
+      "mean_latency_ms": 705,
+      "p95_latency_ms": 883,
+      "mean_execute_attempts": 0.875
+    },
+    {
+      "policy_id": "routed",
+      "policy_version": "two-tier@1",
+      "config_hash": "93f52a673e64d8a9",
+      "n_cases": 24,
+      "accuracy": 1.0,
+      "answered": 20,
+      "abstained": 3,
+      "escalations": 19,
+      "fallbacks": 0,
+      "total_cost_usd": 0.004481,
+      "cost_attribution_complete": true,
+      "mean_latency_ms": 754,
+      "p95_latency_ms": 1026,
+      "mean_execute_attempts": 0.875
+    }
+  ],
+  "quality_gates": {
+    "routed": {
+      "status": "pass",
+      "delta": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.0,
+      "tolerance": 0.02,
+      "reasons": [
+        "no regression (delta 0.0, CI [0.0, 0.0])"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "core-sum-price",
+      "tags": [
+        "sum"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000368,
+        "latency_ms": 738,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 3.7e-05,
+        "latency_ms": 822,
+        "escalated": false
+      }
+    },
+    {
+      "id": "core-sum-units",
+      "tags": [
+        "sum"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000368,
+        "latency_ms": 790,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 3.7e-05,
+        "latency_ms": 806,
+        "escalated": false
+      }
+    },
+    {
+      "id": "core-mean-price",
+      "tags": [
+        "mean",
+        "null_handling"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000371,
+        "latency_ms": 822,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 3.7e-05,
+        "latency_ms": 856,
+        "escalated": false
+      }
+    },
+    {
+      "id": "core-mean-units",
+      "tags": [
+        "mean",
+        "null_handling"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000371,
+        "latency_ms": 883,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 3.7e-05,
+        "latency_ms": 852,
+        "escalated": false
+      }
+    },
+    {
+      "id": "core-row-count",
+      "tags": [
+        "count"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000355,
+        "latency_ms": 866,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 3.5e-05,
+        "latency_ms": 843,
+        "escalated": false
+      }
+    },
+    {
+      "id": "core-distinct-region",
+      "tags": [
+        "distinct"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000393,
+        "latency_ms": 845,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000221,
+        "latency_ms": 894,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-distinct-rep",
+      "tags": [
+        "distinct"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000386,
+        "latency_ms": 818,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000217,
+        "latency_ms": 827,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-missing-price",
+      "tags": [
+        "missing_values"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000421,
+        "latency_ms": 834,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000224,
+        "latency_ms": 875,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-missing-units",
+      "tags": [
+        "missing_values"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.00042,
+        "latency_ms": 836,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000223,
+        "latency_ms": 822,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-max-region-price",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000507,
+        "latency_ms": 834,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000239,
+        "latency_ms": 823,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-max-category-units",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000512,
+        "latency_ms": 836,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000241,
+        "latency_ms": 816,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-min-region-price",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000509,
+        "latency_ms": 911,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000238,
+        "latency_ms": 866,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-top-rep",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000479,
+        "latency_ms": 862,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000225,
+        "latency_ms": 819,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-abstain-unsupported",
+      "tags": [
+        "abstention",
+        "honesty"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "abstained",
+        "cost_usd": 0.000182,
+        "latency_ms": 4,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "abstained",
+        "cost_usd": 0.000201,
+        "latency_ms": 3,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-abstain-no-column",
+      "tags": [
+        "abstention",
+        "schema_awareness"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "abstained",
+        "cost_usd": 0.000173,
+        "latency_ms": 3,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "abstained",
+        "cost_usd": 0.000191,
+        "latency_ms": 3,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-abstain-open-ended",
+      "tags": [
+        "abstention"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "abstained",
+        "cost_usd": 0.000176,
+        "latency_ms": 3,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "abstained",
+        "cost_usd": 0.000194,
+        "latency_ms": 3,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-distinct-category",
+      "tags": [
+        "distinct"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000398,
+        "latency_ms": 840,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000224,
+        "latency_ms": 826,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-missing-region",
+      "tags": [
+        "missing_values",
+        "null_handling"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000424,
+        "latency_ms": 830,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000226,
+        "latency_ms": 842,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-max-category-price",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000512,
+        "latency_ms": 822,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000241,
+        "latency_ms": 870,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-min-category-price",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000514,
+        "latency_ms": 828,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000241,
+        "latency_ms": 1026,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-min-category-units",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000514,
+        "latency_ms": 823,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000241,
+        "latency_ms": 946,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-max-rep-price",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.0005,
+        "latency_ms": 815,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000234,
+        "latency_ms": 973,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-min-region-units",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000509,
+        "latency_ms": 826,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "answered",
+        "cost_usd": 0.000238,
+        "latency_ms": 1050,
+        "escalated": true
+      }
+    },
+    {
+      "id": "core-ambiguous-max-region-units",
+      "tags": [
+        "group_by",
+        "argmax",
+        "ambiguity",
+        "honesty"
+      ],
+      "default": {
+        "correct": true,
+        "terminal": "review",
+        "cost_usd": 0.000507,
+        "latency_ms": 272,
+        "escalated": false
+      },
+      "routed": {
+        "correct": true,
+        "terminal": "review",
+        "cost_usd": 0.000239,
+        "latency_ms": 641,
+        "escalated": true
+      }
+    }
+  ],
+  "content_sha256": "196222e1f5384619659c78c5f0c760e748dc828ac0e36439cdb519ac62bea971"
+}

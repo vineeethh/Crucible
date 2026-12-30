@@ -19,9 +19,9 @@ next-env.d.ts
 **/.env.local
 
 # Generated eval reports (committed examples under evals/reports/examples/)
-evals/reports/
+# The star matters: git cannot re-include files below an ignored folder.
+evals/reports/*
 !evals/reports/examples/
-!evals/reports/examples/**
 
 # Per-run sandbox working directories (inputs/outputs for the Docker executor)
 .sandbox_runs/

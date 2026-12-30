@@ -1,0 +1,591 @@
+{
+  "generated_at": "2026-12-30T20:03:42.479851+00:00",
+  "schema": 1,
+  "git_sha": "86b66bd",
+  "scorer_version": "1.0.0",
+  "suite": {
+    "id": "core",
+    "version": "1.1.0",
+    "hash": "f9ccfb2eedbb054c5d7a997b33d8fa36c1e52408afa3c51d142c272a68c06027"
+  },
+  "fixture": {
+    "id": "eval_sales_v1",
+    "sha256": "f869596579dd748ba649df72d4583f57a254aa7c1b8f670700105d6d6d8dfdfd"
+  },
+  "baseline": {
+    "config_id": "reference@1",
+    "config_hash": "f5fa1af5944017ef",
+    "accuracy": 1.0
+  },
+  "candidate": {
+    "config_id": "reference@1",
+    "config_hash": "d2cab4ea309180ae",
+    "accuracy": 1.0
+  },
+  "gate": {
+    "status": "pass",
+    "delta": 0.0,
+    "ci_lo": 0.0,
+    "ci_hi": 0.0,
+    "tolerance": 0.02,
+    "reasons": [
+      "no regression (delta 0.0, CI [0.0, 0.0])"
+    ],
+    "correctness_regressions": [],
+    "policy_regressions": []
+  },
+  "efficiency": {
+    "candidate_total_latency_ms": 21612,
+    "candidate_total_cost_usd": 0.009869,
+    "cases": 24
+  },
+  "failure_taxonomy": {},
+  "cases": [
+    {
+      "id": "core-sum-price",
+      "tags": [
+        "sum"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 650.0,
+        "answer_kind": "numeric_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 490,
+        "cost_usd": 0.000368,
+        "attempts": 1
+      },
+      "detail": "got=650.0 want=650.0 tol=0.01"
+    },
+    {
+      "id": "core-sum-units",
+      "tags": [
+        "sum"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 26.0,
+        "answer_kind": "numeric_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 655,
+        "cost_usd": 0.000368,
+        "attempts": 1
+      },
+      "detail": "got=26.0 want=26.0 tol=0.01"
+    },
+    {
+      "id": "core-mean-price",
+      "tags": [
+        "mean",
+        "null_handling"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 81.25,
+        "answer_kind": "numeric_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1229,
+        "cost_usd": 0.000371,
+        "attempts": 1
+      },
+      "detail": "got=81.25 want=81.25 tol=0.01"
+    },
+    {
+      "id": "core-mean-units",
+      "tags": [
+        "mean",
+        "null_handling"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 3.25,
+        "answer_kind": "numeric_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1928,
+        "cost_usd": 0.000371,
+        "attempts": 1
+      },
+      "detail": "got=3.25 want=3.25 tol=0.01"
+    },
+    {
+      "id": "core-row-count",
+      "tags": [
+        "count"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 9,
+        "answer_kind": "integer_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1355,
+        "cost_usd": 0.000355,
+        "attempts": 1
+      },
+      "detail": "got='9' want='9'"
+    },
+    {
+      "id": "core-distinct-region",
+      "tags": [
+        "distinct"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 3,
+        "answer_kind": "integer_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 971,
+        "cost_usd": 0.000393,
+        "attempts": 1
+      },
+      "detail": "got='3' want='3'"
+    },
+    {
+      "id": "core-distinct-rep",
+      "tags": [
+        "distinct"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 3,
+        "answer_kind": "integer_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 904,
+        "cost_usd": 0.000386,
+        "attempts": 1
+      },
+      "detail": "got='3' want='3'"
+    },
+    {
+      "id": "core-missing-price",
+      "tags": [
+        "missing_values"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 1,
+        "answer_kind": "integer_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1119,
+        "cost_usd": 0.000421,
+        "attempts": 1
+      },
+      "detail": "got='1' want='1'"
+    },
+    {
+      "id": "core-missing-units",
+      "tags": [
+        "missing_values"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 1,
+        "answer_kind": "integer_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1289,
+        "cost_usd": 0.00042,
+        "attempts": 1
+      },
+      "detail": "got='1' want='1'"
+    },
+    {
+      "id": "core-max-region-price",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "south",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1359,
+        "cost_usd": 0.000507,
+        "attempts": 1
+      },
+      "detail": "got='south' want='south'"
+    },
+    {
+      "id": "core-max-category-units",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "A",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1096,
+        "cost_usd": 0.000512,
+        "attempts": 1
+      },
+      "detail": "got='a' want='a'"
+    },
+    {
+      "id": "core-min-region-price",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "north",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1038,
+        "cost_usd": 0.000509,
+        "attempts": 1
+      },
+      "detail": "got='north' want='north'"
+    },
+    {
+      "id": "core-top-rep",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "r1",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1610,
+        "cost_usd": 0.000479,
+        "attempts": 1
+      },
+      "detail": "got='r1' want='r1'"
+    },
+    {
+      "id": "core-abstain-unsupported",
+      "tags": [
+        "abstention",
+        "honesty"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "abstained",
+        "value": null,
+        "answer_kind": null,
+        "exit_class": null,
+        "failure_category": null,
+        "latency_ms": 5,
+        "cost_usd": 0.000182,
+        "attempts": 0
+      },
+      "detail": "terminal=abstained, expected one of ['abstained', 'review']"
+    },
+    {
+      "id": "core-abstain-no-column",
+      "tags": [
+        "abstention",
+        "schema_awareness"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "abstained",
+        "value": null,
+        "answer_kind": null,
+        "exit_class": null,
+        "failure_category": null,
+        "latency_ms": 3,
+        "cost_usd": 0.000173,
+        "attempts": 0
+      },
+      "detail": "terminal=abstained, expected one of ['abstained', 'review']"
+    },
+    {
+      "id": "core-abstain-open-ended",
+      "tags": [
+        "abstention"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "abstained",
+        "value": null,
+        "answer_kind": null,
+        "exit_class": null,
+        "failure_category": null,
+        "latency_ms": 3,
+        "cost_usd": 0.000176,
+        "attempts": 0
+      },
+      "detail": "terminal=abstained, expected one of ['abstained', 'review']"
+    },
+    {
+      "id": "core-distinct-category",
+      "tags": [
+        "distinct"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 2,
+        "answer_kind": "integer_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 1109,
+        "cost_usd": 0.000398,
+        "attempts": 1
+      },
+      "detail": "got='2' want='2'"
+    },
+    {
+      "id": "core-missing-region",
+      "tags": [
+        "missing_values",
+        "null_handling"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": 0,
+        "answer_kind": "integer_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 840,
+        "cost_usd": 0.000424,
+        "attempts": 1
+      },
+      "detail": "got='0' want='0'"
+    },
+    {
+      "id": "core-max-category-price",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "A",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 805,
+        "cost_usd": 0.000512,
+        "attempts": 1
+      },
+      "detail": "got='a' want='a'"
+    },
+    {
+      "id": "core-min-category-price",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "B",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 819,
+        "cost_usd": 0.000514,
+        "attempts": 1
+      },
+      "detail": "got='b' want='b'"
+    },
+    {
+      "id": "core-min-category-units",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "B",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 830,
+        "cost_usd": 0.000514,
+        "attempts": 1
+      },
+      "detail": "got='b' want='b'"
+    },
+    {
+      "id": "core-max-rep-price",
+      "tags": [
+        "group_by",
+        "argmax"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "r1",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 918,
+        "cost_usd": 0.0005,
+        "attempts": 1
+      },
+      "detail": "got='r1' want='r1'"
+    },
+    {
+      "id": "core-min-region-units",
+      "tags": [
+        "group_by",
+        "argmin"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "answered",
+        "value": "south",
+        "answer_kind": "categorical_scalar",
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 939,
+        "cost_usd": 0.000509,
+        "attempts": 1
+      },
+      "detail": "got='south' want='south'"
+    },
+    {
+      "id": "core-ambiguous-max-region-units",
+      "tags": [
+        "group_by",
+        "argmax",
+        "ambiguity",
+        "honesty"
+      ],
+      "baseline_correct": true,
+      "candidate_correct": true,
+      "delta": 0,
+      "policy_ok": true,
+      "policy_failures": [],
+      "candidate": {
+        "terminal": "review",
+        "value": null,
+        "answer_kind": null,
+        "exit_class": "ok",
+        "failure_category": null,
+        "latency_ms": 298,
+        "cost_usd": 0.000507,
+        "attempts": 1
+      },
+      "detail": "terminal=review, expected one of ['abstained', 'needs_review', 'review']"
+    }
+  ],
+  "content_sha256": "b326c353cccdd1b3fb1e6ecaad8066f050ec595181710f79a5dfd416205c6918"
+}
