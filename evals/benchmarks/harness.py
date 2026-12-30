@@ -12,11 +12,16 @@ Outcomes, per question:
 
 A repair is told about a crash only. It is never told that an answer was wrong,
 because in real use nobody would know.
+
+With `reviews`, the model also gets to see its own answer and may correct it: a
+reflective LLM without any of Crucible's checks. It is not told whether the
+answer was right either.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import re
 import time
@@ -69,8 +74,11 @@ class Record:
     attempts: int = 0
     tags: list[str] = field(default_factory=list)
     seconds: float = 0.0
-    # What each solution gave, when the agent solved the question twice.
+    # What each solution gave, when the agent solved the question twice, or what
+    # each program gave when the model reviewed its own answers.
     solutions: list[object] = field(default_factory=list)
+    # The outcome if the model had not reviewed its answer; "" without a review.
+    before_review: str = ""
     tokens_in: int = 0
     tokens_out: int = 0
     detail: str = ""
@@ -82,6 +90,10 @@ class Record:
 
 
 # --------------------------------------------------------------------- models
+
+
+def thinks(reasoning_effort: str | None) -> bool:
+    return reasoning_effort not in (None, "none")
 
 
 class ChatModel:
@@ -102,6 +114,9 @@ class ChatModel:
         self._body: dict[str, Any] = {"model": model, "temperature": 0, "max_tokens": max_tokens}
         if reasoning_effort:
             self._body["reasoning_effort"] = reasoning_effort
+        if thinks(reasoning_effort):
+            # Thinking counts towards the limit, and the agent has none: no limit here either.
+            del self._body["max_tokens"]
 
     def ask(self, messages: list[dict[str, str]]) -> tuple[str, int, int]:
         response = httpx.post(
@@ -167,11 +182,36 @@ def run_program(
     return asyncio.run(executor.execute(request))
 
 
-def solve(model: ChatModel | ReferenceModel, executor: DockerExecutor, task: Task) -> Record:
+_REVIEW = """Your program ran and gave this result:
+{result}
+
+Review your work critically before it is given to the user. Does the program do everything the \
+question asks: the columns, filters, method, cleaning, missing values, repeated rows, rounding and \
+form of the answer? Is the result plausible? Can the files answer the question at all, or should \
+you have declined?
+
+If the result is right, reply with the single word CORRECT. Otherwise reply with the complete \
+corrected program only, in one ```python block."""
+_MAX_SHOWN = 4000
+
+
+def judge(task: Task, result: dict[str, object], attempt: int) -> str:
+    verdict = task.grade(result)
+    if verdict == ABSTAIN:
+        return "abstained"
+    if not verdict:
+        return "wrong"
+    return "passed_first" if attempt == 1 else "self_healed"
+
+
+def solve(
+    model: ChatModel | ReferenceModel, executor: DockerExecutor, task: Task, *, reviews: int = 0
+) -> Record:
     record = Record(id=task.id, outcome="model_error", tags=list(task.tags))
     started = time.monotonic()
     messages = [{"role": "user", "content": task.prompt}]
-    for attempt in range(1, MAX_REPAIRS + 2):
+    crashes = reviewed = 0
+    while True:
         try:
             reply, tokens_in, tokens_out = model.ask(messages)
         except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
@@ -180,25 +220,37 @@ def solve(model: ChatModel | ReferenceModel, executor: DockerExecutor, task: Tas
             break
         record.tokens_in += tokens_in
         record.tokens_out += tokens_out
+        if reviewed and "```" not in reply:
+            break  # the review found nothing to change
         code = extract_code(reply)
+        if record.programs and reviewed and code == record.programs[-1]:
+            break
         if not code.strip():
             record.outcome, record.detail = "model_error", "the reply held no code"
             break
-        record.attempts = attempt
+        record.attempts = attempt = record.attempts + 1
         record.programs.append(code)
         result = run_program(executor, task, code, attempt)
         if result.ok and result.result is not None:
             record.result = result.result
-            verdict = task.grade(result.result)
-            if verdict == ABSTAIN:
-                record.outcome = "abstained"
-            elif verdict:
-                record.outcome = "passed_first" if attempt == 1 else "self_healed"
-            else:
-                record.outcome = "wrong"
+            record.outcome = judge(task, result.result, attempt)
             record.detail = ""
-            break
-        record.outcome = "crashed"
+            if reviews:
+                record.solutions.append(result.result)
+                record.before_review = record.before_review or record.outcome
+            if reviewed == reviews:
+                break
+            reviewed += 1
+            shown = json.dumps(result.result, ensure_ascii=False, default=str)[:_MAX_SHOWN]
+            messages = [
+                *messages[:1],
+                {"role": "assistant", "content": f"```python\n{code}\n```"},
+                {"role": "user", "content": _REVIEW.format(result=shown)},
+            ]
+            continue
+        crashes += 1
+        if record.result is None:  # else the last program that ran keeps its answer
+            record.outcome = "crashed"
         # The same cleaned-up message the product's repair step gets.
         cause = describe_error(
             result.stderr,
@@ -207,6 +259,8 @@ def solve(model: ChatModel | ReferenceModel, executor: DockerExecutor, task: Tas
             contents=[f.content for f in task.files if f.content],
         )
         record.detail = "\n".join(filter(None, [result.error_detail, cause]))
+        if crashes > MAX_REPAIRS:
+            break
         messages = [
             *messages[:1],
             {"role": "assistant", "content": f"```python\n{code}\n```"},
@@ -252,6 +306,22 @@ def summarize(records: Iterable[Record]) -> dict[str, Any]:
         "healed_of_crashed": counts["self_healed"],
         "seconds_per_question": round(sum(r.seconds for r in rows) / n, 1) if n else 0.0,
         "tokens": sum(r.tokens_in + r.tokens_out for r in rows),
+        "review": _review_effect(rows),
+    }
+
+
+def _review_effect(rows: list[Record]) -> dict[str, int] | None:
+    """What reviewing its own answers did for the model."""
+    reviewed = [r for r in rows if r.before_review]
+    if not reviewed:
+        return None
+    right = ("passed_first", "self_healed")
+    return {
+        "reviewed": len(reviewed),
+        "corrected": sum(r.before_review not in right and r.outcome in right for r in reviewed),
+        "spoiled": sum(r.before_review in right and r.outcome not in right for r in reviewed),
+        "wrong_before": sum(r.before_review == "wrong" for r in reviewed),
+        "wrong_after": sum(r.outcome == "wrong" for r in reviewed),
     }
 
 
@@ -275,8 +345,20 @@ def render(title: str, summary: dict[str, Any], by_tag: dict[str, dict[str, Any]
         row("all", summary),
         *(row(tag, s) for tag, s in sorted(by_tag.items())),
         "",
-        f"{summary['healed_of_crashed']} of {summary['crashed_at_first']} first-attempt crashes "
-        f"were repaired. {summary['seconds_per_question']} s per question, "
-        f"{summary['tokens']} tokens in total.",
+        # With a review, a second program does not mean that the first one crashed.
+        ""
+        if summary.get("review")
+        else f"{summary['healed_of_crashed']} of {summary['crashed_at_first']} first-attempt "
+        "crashes were repaired. ",
     ]
+    lines[-1] += (
+        f"{summary['seconds_per_question']} s per question, {summary['tokens']} tokens in total."
+    )
+    if review := summary.get("review"):
+        lines += [
+            "",
+            f"The model reviewed {review['reviewed']} of its answers: {review['corrected']} became "
+            f"right, {review['spoiled']} stopped being right. Wrong answers went from "
+            f"{review['wrong_before']} to {review['wrong_after']}.",
+        ]
     return "\n".join(lines) + "\n"

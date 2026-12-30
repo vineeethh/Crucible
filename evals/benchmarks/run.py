@@ -36,11 +36,15 @@ from evals.benchmarks.harness import (
     Record,
     ReferenceModel,
     Task,
+    judge,
     make_executor,
     render,
     solve,
     summarize,
+    thinks,
 )
+
+from crucible.agent.policy import MAX_REVISIONS
 
 BENCHMARKS = ("ds1000", "dabench", "messy", "messy-clean", "holdout", "holdout2")
 
@@ -96,6 +100,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="let the free-form agent solve each question twice and compare the answers",
     )
+    p.add_argument(
+        "--reflect",
+        action="store_true",
+        help="a reflective LLM without Crucible: one prompt, then the model reviews its own "
+        "answer up to twice. Use with --reasoning-effort; sees masked data unless --show is given",
+    )
     p.add_argument("--reference", action="store_true", help="use the known-good solutions")
     p.add_argument("--limit", type=int, help="a random but fixed sample of this many questions")
     p.add_argument("--workers", type=int, default=1)
@@ -122,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
         p.error("--twice needs --agent free")
     if args.agent and (args.reference or args.benchmark == "ds1000"):
         p.error("--agent needs --model and a benchmark with data files")
+    if args.reflect:
+        if args.agent or args.reference or args.benchmark == "ds1000":
+            p.error("--reflect needs --model, a benchmark with data files, and no --agent")
+        args.show = args.show or "masked"  # what the free-form agent sees
 
     tasks = load(args.benchmark)
     if args.reference:
@@ -155,6 +169,9 @@ def main(argv: list[str] | None = None) -> int:
         stem += "-twice" if args.twice else ""
     elif args.show:
         stem += f"-one-prompt-{args.show}"
+        stem += "-reflect" if args.reflect else ""
+    if thinks(args.reasoning_effort):
+        stem += f"-reasoning-{args.reasoning_effort}"
     log = out / f"{stem}.jsonl"
     if args.fresh:
         log.unlink(missing_ok=True)
@@ -178,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
                 r.outcome = "wrong"
             elif r.outcome not in ("passed_first", "self_healed"):
                 r.outcome = "passed_first" if r.attempts <= 1 else "self_healed"
+            if r.before_review and isinstance(r.solutions[0], dict):
+                r.before_review = judge(t, r.solutions[0], 1)
         log.write_text(
             "".join(json.dumps(r.to_json(), default=str) + "\n" for r in done.values()),
             encoding="utf-8",
@@ -201,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
                 show=args.show or "masked",
                 solve_twice=args.twice,
             )
-        return solve(model, executor, task)
+        return solve(model, executor, task, reviews=MAX_REVISIONS if args.reflect else 0)
 
     todo = [t for t in tasks if t.id not in done]
     print(f"{args.benchmark}: {len(tasks)} questions, {len(todo)} to run, model {model.name}")
