@@ -15,6 +15,7 @@ import httpx
 from evals.benchmarks.harness import ABSTAIN, IMAGE, LIMITS, Record, Task, make_executor
 
 from crucible.agent import DatasetView, OpenAICompatModel, build_manifest, run_to_completion
+from crucible.agent.ports import ModelUsage
 from crucible.execution import DEFAULT_IMAGE, ExecutionLimits
 
 
@@ -38,6 +39,18 @@ class _WithReasoningEffort(httpx.AsyncHTTPTransport):
         )
 
 
+class _CountingModel(OpenAICompatModel):
+    """The product's model client, which also adds up the tokens it used."""
+
+    tokens_in = tokens_out = 0
+
+    async def _complete(self, prompt: str) -> tuple[str, ModelUsage]:
+        content, usage = await super()._complete(prompt)
+        self.tokens_in += usage.tokens_in
+        self.tokens_out += usage.tokens_out
+        return content, usage
+
+
 def solve_with_agent(
     task: Task,
     base_url: str,
@@ -59,7 +72,7 @@ def solve_with_agent(
         c.model_copy(update={"file": None, "file_row_count": None, "null_ratio": None})
         for c in manifest.columns
     ]
-    model = OpenAICompatModel(
+    model = _CountingModel(
         base_url=base_url,
         api_key=api_key,
         model=model_name,
@@ -100,6 +113,7 @@ def solve_with_agent(
         return record
     finally:
         record.seconds = round(time.monotonic() - started, 2)
+        record.tokens_in, record.tokens_out = model.tokens_in, model.tokens_out
 
     state = trace.state
     programs = 1 + state.repair_count + state.revision_count
